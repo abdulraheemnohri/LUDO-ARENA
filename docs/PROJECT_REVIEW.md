@@ -45,9 +45,9 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ### Medium priority
 
-6. Match state is persisted inside the room Durable Object but there is no player-facing match history or durable recovery after the 24-hour room expiry.
+6. Local Pass & Play history is implemented in Room (latest 20, resume/delete). Online room state persists in its Durable Object, but there is no player-facing online match history or durable recovery after the room's configured expiry.
 7. Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
-8. Settings for sound, haptics and reduced motion need gameplay integration and device QA.
+8. Sound and haptic preferences are connected to dice/token actions. Reduced-motion is stored but currently has no visible effect because gameplay has no animated interactions; verify feedback on real devices.
 9. Other game library entries remain placeholders without rules engines.
 10. Board rendering needs visual QA for geometry, token stacking, safe-square markers, small-screen sizing, landscape layout, contrast and accessibility.
 11. No Compose instrumentation/device tests yet. Add navigation, rotation, TalkBack and lifecycle tests.
@@ -55,7 +55,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 ### Later release work
 
 12. LAN/Bluetooth/Wi-Fi Direct adapters behind a shared transport interface.
-13. Match history, achievements, player stats and optional bot opponents.
+13. Achievements, profile statistics and optional bot opponents (local match history is implemented).
 14. Additional mini-games, one rules engine and test suite at a time.
 15. Final board artwork, app icon/splash assets, localization, privacy policy and store metadata.
 16. Release signing, reproducible release workflow and opt-in crash diagnostics.
@@ -74,10 +74,10 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ## Recommended next milestones
 
-1. Finish the final CI run and resolve any remaining compile/test failures.
+1. CI passed for the implementation commit `bf78d36`: Android JVM tests, debug APK assembly/upload, Worker type-check and Worker tests. Re-run CI for any subsequent code changes.
 2. Build a visual online Ludo board driven only by canonical game.state snapshots; synchronize token animations with state versions.
 3. Polish reconnect/resume UX, duplicate-session handling and clear user-facing server errors.
 4. Deploy a preview Worker under the account owner's Cloudflare account and run multi-device integration tests.
-5. Add match history and recovery beyond the 24-hour room expiry.
+5. Extend online match recovery beyond room expiry and add player-facing online match history.
 6. Complete settings integration, accessibility and board visual QA.
 7. Add LAN/Bluetooth/Wi-Fi Direct and remaining mini-games in separate tested milestones.
