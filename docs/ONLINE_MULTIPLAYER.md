@@ -163,7 +163,7 @@ These controls are an initial baseline, not a full anti-abuse or commercial laun
 
 ## Reconnect and recovery
 
-The Android WebSocket client resends its last room.join event after reconnect. The Durable Object restores the room state from SQLite and sends a fresh room.joined snapshot. The Android UI still needs to consume that snapshot, reconcile its screen state and provide user-facing reconnect/rejoin states. Do not treat socket reconnection alone as completed end-to-end match recovery.
+The Android WebSocket client resends its last room.join event after reconnect. The Durable Object restores room state from SQLite and sends a fresh room.joined snapshot. The Compose lobby consumes room.joined and game.state events to refresh its player roster, current game state and version. Full visual board restoration, animation reconciliation and polished user-facing reconnect/rejoin states remain pending. End-to-end recovery still needs multi-device testing.
 
 ## Android integration example
 

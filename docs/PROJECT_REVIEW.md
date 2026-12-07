@@ -37,7 +37,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start and basic server-driven dice/token controls. A visual online board, animation sync and polished recovery UX remain pending.
 2. Backend is not deployed. A production Worker hostname and SESSION_SIGNING_SECRET must be configured by the account owner.
 3. End-to-end validation remains pending. Run two or more Android clients against a deployed preview and verify join, host start, dice, moves, disconnect and resume.
-4. Rejoin snapshot reconciliation is not wired into UI. The transport re-sends room.join after reconnect, and the server sends a room snapshot, but UI must apply that snapshot.
+4. Basic rejoin snapshot reconciliation is wired into the lobby and text-based game controls. Visual board restoration, animation reconciliation and polished reconnect/rejoin UX remain pending.
 5. Public guest access needs stronger anti-abuse controls before launch, including edge-level rate limiting/bot challenge and a token revocation policy.
 
 ### Medium priority
@@ -71,10 +71,10 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ## Recommended next milestones
 
-1. Finish Worker CI and Android CI; resolve any compile/test failures.
-2. Build Compose multiplayer lobby: guest session, create room, enter room code, show players and host start.
-3. Connect live game screen to game.state snapshots and submit only server-approved game actions.
-4. Add UI state reconciliation and reconnect/resume error handling.
-5. Deploy a preview Worker under the account owner's Cloudflare account and run multi-device integration tests.
-6. Complete local match persistence, settings integration, accessibility and board visual QA.
-7. Add LAN/Bluetooth/Wi-Fi Direct and the remaining mini-games in separate tested milestones.
+1. Finish the final CI run and resolve any remaining compile/test failures.
+2. Build a visual online Ludo board driven only by canonical game.state snapshots; synchronize token animations with state versions.
+3. Polish reconnect/resume UX, duplicate-session handling and clear user-facing server errors.
+4. Deploy a preview Worker under the account owner's Cloudflare account and run multi-device integration tests.
+5. Add match history and recovery beyond the 24-hour room expiry.
+6. Complete settings integration, accessibility and board visual QA.
+7. Add LAN/Bluetooth/Wi-Fi Direct and remaining mini-games in separate tested milestones.
