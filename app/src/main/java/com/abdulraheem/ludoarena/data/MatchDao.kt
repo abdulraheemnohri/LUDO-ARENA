@@ -14,6 +14,9 @@ interface MatchDao {
     @Query("SELECT * FROM matches ORDER BY updatedAt DESC LIMIT 1")
     suspend fun getLatestMatch(): MatchEntity?
 
+    @Query("SELECT * FROM matches WHERE matchId = :matchId LIMIT 1")
+    suspend fun getMatch(matchId: String): MatchEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(match: MatchEntity)
 
