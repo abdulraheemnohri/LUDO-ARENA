@@ -20,6 +20,7 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 - [x] Persisted multiplayer defaults: Worker URL, player name and room capacity
 - [x] Playable offline Tic Tac Toe with pure Kotlin rules, win/draw detection and unit tests
 - [x] Playable offline Snakes & Ladders (2–4 players), fixed snakes/ladders, exact-100 win rule and unit tests
+- [x] Transport-neutral multiplayer contract with versioned message envelopes, host-authority guard and protocol validation tests
 - [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play with local match persistence
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
 - [x] JVM unit tests for local game rules, multiplayer configuration and match snapshot serialization
@@ -41,7 +42,7 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 - [ ] End-to-end multi-device WebSocket tests against a deployed preview
 - [ ] Polish reconnect/resume UX, player rejoin policy and match persistence across room expiry
 - [ ] Stronger guest abuse controls (for example, edge-level rate limits / bot challenge) before public launch
-- [ ] LAN, Bluetooth and Wi-Fi Direct multiplayer
+- [ ] LAN socket/discovery adapter, Bluetooth and Wi-Fi Direct multiplayer (shared transport contract is now defined)
 - [ ] Implement remaining game engines (Checkers, Chess, Dominoes, Carrom)
 - [ ] Full production board artwork, accessibility/device QA and additional mini-games
 - [ ] Release signing, privacy policy and store metadata
