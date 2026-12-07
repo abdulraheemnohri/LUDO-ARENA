@@ -91,7 +91,10 @@ A feature is complete only when:
 - Cloudflare Worker room API and authoritative rules source.
 - Durable Object room coordination, guest token signing, action IDs, state versions and Worker tests.
 - Online lobby, room create/join, roster, host start and server-driven dice/token actions.
-- Online board renderer has now been added to draw the online snapshot from canonical JSON. Re-run CI and perform device visual QA before calling this release-verified.
+- Persisted multiplayer defaults: Worker URL, display name and room capacity; loaded by the online screen.
+- Manual room reconnect action and monotonic snapshot version guard.
+- Online board renderer draws canonical server snapshots; CI and device visual QA are required for release confidence.
+- Playable offline Tic Tac Toe with pure Kotlin rules, Compose UI, navigation, row/column/diagonal win and draw detection, and JVM tests.
 - CI workflow for Android JVM tests/debug APK and Worker checks.
 
 ### Not complete / must not be represented as complete
@@ -100,7 +103,7 @@ A feature is complete only when:
 - End-to-end online play across multiple physical devices.
 - Reconnect/rejoin edge cases, duplicate session handling and durable online history beyond room expiry.
 - LAN host/join, Wi-Fi Direct, Bluetooth or Nearby Connections.
-- Additional game engines (catalog entries are placeholders until implemented).
+- Additional game engines for Snakes & Ladders, Checkers, Chess, Dominoes and Carrom (Tic Tac Toe is playable).
 - AI/bot opponents.
 - Achievements and comprehensive player statistics.
 - Polished 2D board artwork, final icon/splash and 3D rendering.
@@ -137,7 +140,8 @@ Work in small vertical slices. Do not attempt to claim every roadmap item is com
 - Add transport integration tests and permission-denied/offline fallback.
 
 ### P3 — Game library
-- Select one additional game at a time.
+- Tic Tac Toe has been implemented as the first additional playable game.
+- Select the next additional game one at a time.
 - Implement pure rules engine, state model, save codec, tests, UI and catalog availability together.
 - Keep unimplemented catalog cards clearly marked “Coming soon” or disabled.
 - Candidate games: Tic-Tac-Toe, Checkers, Snakes & Ladders, Dominoes, Carrom, Chess. Prioritize by scope and testability.
