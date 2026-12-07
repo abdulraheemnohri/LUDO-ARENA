@@ -18,7 +18,10 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Navigation | Home, Games, Play, Profile, Settings |
 | Local profile/preferences | Room-backed local data |
 | Classic Ludo engine | 2–4 players, dice, six-to-enter, captures, safe squares, exact finish, bonus six and three-sixes penalty |
-| Local gameplay | Pass & Play on one device |
+| Local gameplay | Pass & Play on one device with automatic Room-backed save/restore |
+| Match history | Last 20 local matches, resume and delete actions |
+| Gameplay preferences | Sound and haptic preferences persisted and applied to dice/token actions |
+| Snapshot safety | Versioned JSON codec with bounds validation and round-trip tests |
 | Board UI | Compose Canvas board and token display |
 | Android online API | Guest session and room creation REST client |
 | Android WebSocket | WSS-only URL, bearer token, join, start, actions, inbound events and bounded reconnect |
