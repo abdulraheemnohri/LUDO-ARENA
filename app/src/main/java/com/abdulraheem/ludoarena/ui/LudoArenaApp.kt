@@ -65,13 +65,17 @@ fun LudoArenaApp(repository: PlayerRepository, matchRepository: MatchRepository)
                 GamesScreen(
                     onPlayLudo = { nav.navigate("play") },
                     onOnlineMultiplayer = { nav.navigate("multiplayer") },
-                    onPlayTicTacToe = { nav.navigate("tic-tac-toe") }
+                    onPlayTicTacToe = { nav.navigate("tic-tac-toe") },
+                    onPlaySnakesLadders = { nav.navigate("snakes-ladders") }
                 )
             }
             composable("play") { PlayScreen(matchRepository) }
             composable("multiplayer") { MultiplayerScreen() }
             composable("tic-tac-toe") {
                 TicTacToeScreen(onBack = { nav.popBackStack() })
+            }
+            composable("snakes-ladders") {
+                SnakesLaddersScreen(onBack = { nav.popBackStack() })
             }
             composable("profile") { ProfileScreen(repository) }
             composable("settings") { SettingsScreen() }
