@@ -2,6 +2,10 @@
 
 LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The repository now also contains an initial Cloudflare multiplayer backend and authenticated Android transport components; online play is not publicly deployed or fully connected to the game UI yet.
 
+## Project master brief
+
+See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MASTER_PROMPT.md) for the complete product requirements, architecture guardrails, acceptance criteria and remaining roadmap.
+
 ## Implemented
 
 - [x] Android Gradle project using Kotlin 2.1.20, AGP 8.9.2 and Jetpack Compose
