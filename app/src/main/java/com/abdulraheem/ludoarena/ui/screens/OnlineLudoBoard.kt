@@ -84,19 +84,20 @@ fun OnlineLudoBoard(state: JSONObject, modifier: Modifier = Modifier) {
             val player = players.optJSONObject(playerIndex) ?: continue
             val colorName = player.optString("color", listOf("RED", "GREEN", "YELLOW", "BLUE").getOrElse(playerIndex) { "RED" })
             val tokenColor = colorFor(colorName)
-            val startIndex = player.optInt("startIndex", playerIndex * 13)
+            val colorIndex = listOf("RED", "GREEN", "YELLOW", "BLUE").indexOf(colorName).takeIf { it >= 0 } ?: playerIndex
+            val startIndex = player.optInt("startIndex", colorIndex * 13)
             val tokens = player.optJSONArray("tokens") ?: continue
             for (tokenIndex in 0 until tokens.length()) {
                 val token = tokens.optJSONObject(tokenIndex) ?: continue
                 val progress = token.optInt("progress", -1).coerceIn(-1, 57)
                 val point = when {
                     progress < 0 -> {
-                        val base = listOf(2 to 2, 2 to 11, 11 to 11, 11 to 2).getOrElse(playerIndex) { 2 to 2 }
+                        val base = listOf(2 to 2, 2 to 11, 11 to 11, 11 to 2).getOrElse(colorIndex) { 2 to 2 }
                         center(base.first + (tokenIndex / 2) * 2, base.second + (tokenIndex % 2) * 2)
                     }
                     progress >= 52 -> {
-                        val lane = laneStarts.getOrElse(playerIndex) { 7 to 1 }
-                        val direction = laneEnds.getOrElse(playerIndex) { 7 to 5 }
+                        val lane = laneStarts.getOrElse(colorIndex) { 7 to 1 }
+                        val direction = laneEnds.getOrElse(colorIndex) { 7 to 5 }
                         val dr = direction.first.compareTo(lane.first)
                         val dc = direction.second.compareTo(lane.second)
                         center(lane.first + dr * (progress - 52), lane.second + dc * (progress - 52))
