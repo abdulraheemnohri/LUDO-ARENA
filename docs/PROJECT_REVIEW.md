@@ -22,6 +22,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Board UI | Compose Canvas board and token display |
 | Android online API | Guest session and room creation REST client |
 | Android WebSocket | WSS-only URL, bearer token, join, start, actions, inbound events and bounded reconnect |
+| Online Compose UI | Guest session, room creation/join, player roster, host start and server-driven dice/token actions |
 | Cloudflare Worker | Health, guest session, room create and room snapshot routes |
 | Guest auth | Signed 24-hour HS256 token and per-IP Durable Object rate limit |
 | Room coordination | SQLite-backed Durable Object per room and hibernatable WebSockets |
@@ -33,7 +34,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ### High priority
 
-1. Online UI is not integrated. There is no Compose lobby, room-code join form, live online board binding or user-facing error/reconnect flow.
+1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start and basic server-driven dice/token controls. A visual online board, animation sync and polished recovery UX remain pending.
 2. Backend is not deployed. A production Worker hostname and SESSION_SIGNING_SECRET must be configured by the account owner.
 3. End-to-end validation remains pending. Run two or more Android clients against a deployed preview and verify join, host start, dice, moves, disconnect and resume.
 4. Rejoin snapshot reconciliation is not wired into UI. The transport re-sends room.join after reconnect, and the server sends a room snapshot, but UI must apply that snapshot.

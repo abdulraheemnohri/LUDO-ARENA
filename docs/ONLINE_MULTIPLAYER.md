@@ -18,7 +18,9 @@ The repository now contains an initial backend implementation in multiplayer-wor
 | Server-generated dice and state versions | Implemented in source |
 | Worker unit/API tests | Added; CI result must be checked |
 | Production Worker deployment and secrets | Not deployed/configured |
-| Online lobby and game UI integration | Pending |
+| Compose online lobby, room create/join and player roster | Implemented |
+| Basic server-driven game controls (roll and token action) | Implemented |
+| Visual online Ludo board and animation sync | Pending |
 | End-to-end multi-device validation | Pending |
 | Match recovery/rejoin UX and long-term match persistence | Pending |
 
@@ -177,7 +179,7 @@ val client = LudoWebSocketClient(config)
 client.connect()
 ~~~
 
-Wait for ConnectionState.Connected before sending the initial room.join event. Keep the session token in memory where possible and never log it. The Android app currently has the API/client layer; the online lobby and live game screen are still to be wired into Compose navigation.
+Wait for ConnectionState.Connected before sending the initial room.join event. Keep the session token in memory where possible and never log it. The Compose lobby and basic server-driven controls are integrated through the Games screen. The online mode currently displays player/state information and token action buttons; a visual online board and animation synchronization remain pending.
 
 ## Deployment
 
