@@ -13,7 +13,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.abdulraheem.ludoarena.data.MatchRepository
 import com.abdulraheem.ludoarena.engine.*
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 private val boardColors = listOf(Color(0xFFE85B65), Color(0xFF35B879), Color(0xFFF2C94C), Color(0xFF5687F5))
 private val trackCells = listOf(
@@ -24,22 +27,61 @@ private val trackCells = listOf(
     14 to 7, 14 to 6, 13 to 6, 12 to 6, 11 to 6, 10 to 6, 9 to 6, 8 to 5, 8 to 4, 8 to 3, 8 to 2, 8 to 1, 8 to 0,
     7 to 0, 6 to 0
 )
+
 @Composable
-fun PlayScreen() {
+fun PlayScreen(matchRepository: MatchRepository) {
     val engine = remember { LudoEngine() }
+    val scope = rememberCoroutineScope()
     var playerCount by remember { mutableIntStateOf(4) }
     var names by remember { mutableStateOf(listOf("Player 1", "Player 2", "Player 3", "Player 4")) }
     var state by remember { mutableStateOf<LudoState?>(null) }
+    var matchId by remember { mutableStateOf<String?>(null) }
+    var isRestoring by remember { mutableStateOf(true) }
     val game = state
 
-    if (game == null) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LaunchedEffect(matchRepository) {
+        val saved = runCatching { matchRepository.loadLatest() }.getOrNull()
+        if (saved != null) {
+            matchId = saved.first
+            state = saved.second
+        }
+        isRestoring = false
+    }
+
+    fun persist(next: LudoState, createNewMatch: Boolean = false) {
+        state = next
+        scope.launch {
+            val id = if (createNewMatch || matchId == null) UUID.randomUUID().toString() else matchId!!
+            matchId = id
+            runCatching { matchRepository.save(id, next) }
+        }
+    }
+
+    if (isRestoring) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator()
+                Text("Restoring your saved match…")
+            }
+        }
+    } else if (game == null) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             Text("Set up your game", style = MaterialTheme.typography.headlineMedium)
-            Text("Pass the device after each turn. No internet or account required.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Pass the device after each turn. Your match is saved automatically on this device.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text("Players", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (2..4).forEach { count ->
-                    FilterChip(selected = playerCount == count, onClick = { playerCount = count }, label = { Text("$count") })
+                    FilterChip(
+                        selected = playerCount == count,
+                        onClick = { playerCount = count },
+                        label = { Text("$count") }
+                    )
                 }
             }
             repeat(playerCount) { index ->
@@ -51,20 +93,40 @@ fun PlayScreen() {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Button(onClick = { state = engine.newGame(names.take(playerCount)) }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { persist(engine.newGame(names.take(playerCount)), createNewMatch = true) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Start Pass & Play")
             }
+            Text(
+                "Previous matches remain in local match history. No internet or account is required.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text("CLASSIC LUDO", style = MaterialTheme.typography.headlineSmall)
-            Text(game.winnerId?.let { id -> "${game.players.first { it.player.id == id }.player.name} wins!" } ?: "${game.currentPlayer.player.name}'s turn", style = MaterialTheme.typography.titleLarge)
+            Text(
+                game.winnerId?.let { id -> "${game.players.first { it.player.id == id }.player.name} wins!" }
+                    ?: "${game.currentPlayer.player.name}'s turn",
+                style = MaterialTheme.typography.titleLarge
+            )
             TraditionalLudoBoard(game, Modifier.fillMaxWidth().weight(1f))
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(game.message)
                     if (game.winnerId == null && game.diceValue == null) {
-                        Button(onClick = { state = engine.roll(game) }) { Text("Roll dice  🎲") }
+                        Button(onClick = { persist(engine.roll(game)) }) { Text("Roll dice  🎲") }
                     }
                     game.diceValue?.let { Text("Dice: $it", style = MaterialTheme.typography.headlineMedium) }
                     val legal = engine.legalTokenIds(game)
@@ -72,14 +134,22 @@ fun PlayScreen() {
                         Text("Choose a token")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             legal.forEach { id ->
-                                OutlinedButton(onClick = { state = engine.move(game, id) }) {
+                                OutlinedButton(onClick = { persist(engine.move(game, id)) }) {
                                     Text("Token ${id.substringAfterLast('_').toInt() + 1}")
                                 }
                             }
                         }
                     }
-                    if (game.winnerId != null) Button(onClick = { state = null }) { Text("New game") }
-                    Text("Turn ${game.turnNumber} · ${game.players.size} players", style = MaterialTheme.typography.labelSmall)
+                    if (game.winnerId != null) {
+                        Button(onClick = {
+                            state = null
+                            matchId = null
+                        }) { Text("New game") }
+                    }
+                    Text(
+                        "Turn ${game.turnNumber} · ${game.players.size} players · Auto-saved",
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }
