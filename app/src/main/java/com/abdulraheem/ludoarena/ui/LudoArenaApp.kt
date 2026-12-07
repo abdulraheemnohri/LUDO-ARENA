@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.abdulraheem.ludoarena.data.PlayerRepository
+import com.abdulraheem.ludoarena.data.MatchRepository
 import com.abdulraheem.ludoarena.ui.screens.*
 
 private data class Destination(
@@ -27,7 +28,7 @@ private val destinations = listOf(
 )
 
 @Composable
-fun LudoArenaApp(repository: PlayerRepository) {
+fun LudoArenaApp(repository: PlayerRepository, matchRepository: MatchRepository) {
     val nav = rememberNavController()
     Scaffold(
         bottomBar = {
@@ -66,7 +67,7 @@ fun LudoArenaApp(repository: PlayerRepository) {
                     onOnlineMultiplayer = { nav.navigate("multiplayer") }
                 )
             }
-            composable("play") { PlayScreen() }
+            composable("play") { PlayScreen(matchRepository) }
             composable("multiplayer") { MultiplayerScreen() }
             composable("profile") { ProfileScreen(repository) }
             composable("settings") { SettingsScreen() }
