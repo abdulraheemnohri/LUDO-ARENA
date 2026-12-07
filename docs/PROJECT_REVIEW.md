@@ -8,7 +8,7 @@ Release line: 0.1.x
 
 The repository contains a playable Classic Ludo Pass & Play MVP, a Kotlin/Compose Android app, a Room-backed local profile/preferences foundation, an authenticated Android networking layer, and an initial Cloudflare multiplayer backend implementation.
 
-The online backend is source code, not a deployed service. The Compose online lobby/live-game experience and end-to-end multi-device validation remain pending. Bluetooth, Wi-Fi Direct, LAN, additional mini-games, final board artwork and release signing also remain roadmap work.
+The online backend is source code, not a deployed service. The Compose online lobby now includes a board renderer driven by canonical Worker game-state snapshots. End-to-end multi-device validation, visual QA and deployment remain pending. Bluetooth, Wi-Fi Direct, LAN, additional mini-games, final board artwork and release signing also remain roadmap work.
 
 ## Implemented in source
 
@@ -37,7 +37,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ### High priority
 
-1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start and basic server-driven dice/token controls. A visual online board, animation sync and polished recovery UX remain pending.
+1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start, server-driven dice/token controls and a source-level online board renderer driven by canonical snapshots. Board visual QA, animation sync and polished recovery UX remain pending.
 2. Backend is not deployed. A production Worker hostname and SESSION_SIGNING_SECRET must be configured by the account owner.
 3. End-to-end validation remains pending. Run two or more Android clients against a deployed preview and verify join, host start, dice, moves, disconnect and resume.
 4. Basic rejoin snapshot reconciliation is wired into the lobby and text-based game controls. Visual board restoration, animation reconciliation and polished reconnect/rejoin UX remain pending.
@@ -75,7 +75,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 ## Recommended next milestones
 
 1. CI passed for the implementation commit `bf78d36`: Android JVM tests, debug APK assembly/upload, Worker type-check and Worker tests. Re-run CI for any subsequent code changes.
-2. Build a visual online Ludo board driven only by canonical game.state snapshots; synchronize token animations with state versions.
+2. Verify the new visual online Ludo board against canonical game.state snapshots on small and large devices; then synchronize token animations with state versions.
 3. Polish reconnect/resume UX, duplicate-session handling and clear user-facing server errors.
 4. Deploy a preview Worker under the account owner's Cloudflare account and run multi-device integration tests.
 5. Extend online match recovery beyond room expiry and add player-facing online match history.
