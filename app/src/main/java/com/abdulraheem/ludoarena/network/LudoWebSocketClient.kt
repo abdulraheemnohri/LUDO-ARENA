@@ -24,11 +24,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
 /**
- * WebSocket-first transport for LUDO ARENA.
- *
- * The server is expected to own room membership, turn order, dice generation,
- * move validation and the canonical game state. This class only transports
- * events; it deliberately contains no client-authoritative game rules.
+ * Authenticated WebSocket transport. The server owns all trusted online game
+ * state; this class only sends actions and receives authoritative snapshots.
  */
 class LudoWebSocketClient(
     private val config: MultiplayerConfig,
@@ -48,11 +45,23 @@ class LudoWebSocketClient(
 
     @Volatile private var socket: WebSocket? = null
     @Volatile private var manuallyClosed = true
+    @Volatile private var activeRoomCode: String? = config.roomCode
+    @Volatile private var pendingJoinPayload: JSONObject? = null
     private var reconnectJob: Job? = null
     private var reconnectAttempt = 0
 
     @Synchronized
-    fun connect() {
+    fun connect(roomCode: String? = config.roomCode) {
+        require(!config.sessionToken.isNullOrBlank()) {
+            "A backend-issued session token is required for online multiplayer"
+        }
+        if (roomCode != null) {
+            require(roomCode.matches(Regex("[A-Z2-9]{6}"))) { "Invalid room code" }
+            require(config.webSocketUrl.contains("{roomCode}")) {
+                "WebSocket URL must contain {roomCode}"
+            }
+        }
+        activeRoomCode = roomCode
         manuallyClosed = false
         reconnectAttempt = 0
         reconnectJob?.cancel()
@@ -70,13 +79,39 @@ class LudoWebSocketClient(
         return activeSocket.send(message)
     }
 
+    @Synchronized
     fun joinRoom(roomCode: String, playerId: String, displayName: String): Boolean {
         if (roomCode.isBlank() || playerId.isBlank() || displayName.isBlank()) return false
+        if (activeRoomCode != null && activeRoomCode != roomCode.trim().uppercase()) return false
         val payload = JSONObject()
             .put("roomCode", roomCode.trim().uppercase())
             .put("playerId", playerId.trim())
             .put("displayName", displayName.trim())
+        pendingJoinPayload = payload
         return send("room.join", payload)
+    }
+
+    fun startGame(): Boolean = send("room.start")
+
+    fun submitDiceRoll(actionId: String, expectedVersion: Int): Boolean =
+        sendGameAction(actionId, expectedVersion, JSONObject().put("type", "dice.roll"))
+
+    fun submitTokenMove(actionId: String, expectedVersion: Int, tokenId: String): Boolean =
+        sendGameAction(
+            actionId,
+            expectedVersion,
+            JSONObject().put("type", "token.move").put("tokenId", tokenId)
+        )
+
+    private fun sendGameAction(actionId: String, expectedVersion: Int, action: JSONObject): Boolean {
+        if (actionId.isBlank() || expectedVersion < 1) return false
+        return send(
+            "game.action",
+            JSONObject()
+                .put("actionId", actionId)
+                .put("expectedVersion", expectedVersion)
+                .put("action", action)
+        )
     }
 
     @Synchronized
@@ -84,6 +119,7 @@ class LudoWebSocketClient(
         manuallyClosed = true
         reconnectJob?.cancel()
         reconnectJob = null
+        pendingJoinPayload = null
         socket?.close(1000, "Client disconnected")
         socket = null
         mutableState.value = ConnectionState.Disconnected
@@ -100,13 +136,34 @@ class LudoWebSocketClient(
     @Synchronized
     private fun openSocket() {
         if (manuallyClosed) return
+        val token = config.sessionToken ?: run {
+            mutableState.value = ConnectionState.Failed("Missing session token")
+            return
+        }
+        val template = config.webSocketUrl
+        val resolvedUrl = if (template.contains("{roomCode}")) {
+            val code = activeRoomCode
+            if (code == null) {
+                mutableState.value = ConnectionState.Failed("A room code is required")
+                return
+            }
+            template.replace("{roomCode}", code)
+        } else template
         mutableState.value = ConnectionState.Connecting
-        val request = Request.Builder().url(config.webSocketUrl).build()
+        val request = Request.Builder()
+            .url(resolvedUrl)
+            .header("Authorization", "Bearer $token")
+            .build()
         socket = httpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 reconnectAttempt = 0
                 socket = webSocket
                 mutableState.value = ConnectionState.Connected
+                pendingJoinPayload?.let { payload ->
+                    webSocket.send(
+                        JSONObject().put("type", "room.join").put("payload", payload).toString()
+                    )
+                }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -129,7 +186,13 @@ class LudoWebSocketClient(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (socket === webSocket) socket = null
-                if (!manuallyClosed) scheduleReconnect(t.message ?: "WebSocket connection failed")
+                if (!manuallyClosed) {
+                    val status = response?.code
+                    scheduleReconnect(
+                        if (status != null) "WebSocket failed (HTTP $status)"
+                        else t.message ?: "WebSocket connection failed"
+                    )
+                }
             }
         })
     }

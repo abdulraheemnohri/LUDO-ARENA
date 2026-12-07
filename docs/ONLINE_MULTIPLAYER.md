@@ -1,182 +1,199 @@
 # LUDO ARENA — Online Multiplayer
 
-## Status and scope
+## Implementation status
 
-The Android project contains a WebSocket-first transport foundation in:
-
-`app/src/main/java/com/abdulraheem/ludoarena/network/`
-
-The current code provides a client transport layer. It does **not** provide a deployed multiplayer service or a playable online match yet.
+The repository now contains an initial backend implementation in multiplayer-worker/ and authenticated Android transport/API clients in app/src/main/java/com/abdulraheem/ludoarena/network/.
 
 | Capability | Status |
 |---|---|
-| Android WebSocket transport | Implemented |
-| WSS URL validation | Implemented |
-| Observable connection state | Implemented |
-| Incoming text-message stream | Implemented |
-| Bounded reconnect attempts | Implemented |
-| Backend room creation and room codes | Pending |
-| Authentication and session tokens | Pending |
-| Server-authoritative Ludo engine | Pending |
-| Matchmaking and online game UI | Pending |
-| Rejoin/resume after reconnect | Pending |
-| Production WSS deployment | Pending |
+| Android REST guest-session and room-create client | Implemented |
+| Android bearer-authenticated WSS transport | Implemented |
+| WSS endpoint validation and bounded reconnect | Implemented |
+| Cloudflare Worker health/auth/room API | Implemented in source |
+| Signed short-lived guest sessions | Implemented in source |
+| Durable per-IP guest-session limiter | Implemented in source |
+| One SQLite-backed Durable Object per room | Implemented in source |
+| Hibernatable WebSocket room connections | Implemented in source |
+| Classic Ludo server-authoritative game rules | Implemented in source |
+| Server-generated dice and state versions | Implemented in source |
+| Worker unit/API tests | Added; CI result must be checked |
+| Production Worker deployment and secrets | Not deployed/configured |
+| Compose online lobby, room create/join and player roster | Implemented |
+| Basic server-driven game controls (roll and token action) | Implemented |
+| Visual online Ludo board and animation sync | Pending |
+| End-to-end multi-device validation | Pending |
+| Match recovery/rejoin UX and long-term match persistence | Pending |
 
-Offline Pass & Play does not depend on this networking layer.
+Offline Pass & Play is independent and remains usable without a network or account.
 
-## Android transport
+## Backend layout
 
-The transport uses OkHttp WebSocket and exposes:
+- multiplayer-worker/src/index.ts: HTTP API, bearer authentication and room routing.
+- multiplayer-worker/src/auth.ts: HS256 session issue/verification.
+- multiplayer-worker/src/guest-limiter.ts: SQLite-backed per-IP guest-session rate limiter.
+- multiplayer-worker/src/room.ts: one Durable Object per room, WebSocket Hibernation API, room lifecycle and action processing.
+- multiplayer-worker/src/game.ts: pure TypeScript Classic Ludo authoritative rules.
+- multiplayer-worker/test/: game, token and API tests.
 
-- `ConnectionState` through Kotlin `StateFlow`.
-- Incoming text events through Kotlin `SharedFlow<String>`.
-- `connect()`, `send(type, payload)`, `joinRoom(...)`, `disconnect()` and `release()`.
-- A configurable heartbeat interval (25 seconds by default).
-- Bounded exponential reconnect with a configurable retry limit.
+The Worker routes each six-character room code to a deterministic Durable Object. The Durable Object persists room metadata, player membership, game state/version and processed action IDs in its SQLite storage. WebSocket connections use the Durable Object Hibernation API so idle sockets do not require the object to remain resident in memory.
 
-The JSON message envelope is:
+## Local Worker setup
 
-```json
+See [multiplayer-worker/README.md](../multiplayer-worker/README.md) for full Windows 10 instructions.
+
+1. Install Node.js 22 LTS.
+2. Open PowerShell in multiplayer-worker.
+3. Run npm install.
+4. Copy .dev.vars.example to .dev.vars.
+5. Generate a random secret and set SESSION_SIGNING_SECRET in .dev.vars.
+6. Run npm test and npm run typecheck.
+7. Run npm run dev and check /health.
+
+Never commit .dev.vars or production secrets.
+
+## HTTP API
+
+### Guest session
+
+POST /v1/auth/guest
+
+~~~json
+{ "displayName": "Player One" }
+~~~
+
+Returns playerId, displayName, a signed sessionToken and expiresAt. Tokens expire after 24 hours. The guest endpoint allows at most 10 session requests per IP in each fixed 10-minute window.
+
+### Create room
+
+POST /v1/rooms with Authorization: Bearer SESSION_TOKEN.
+
+~~~json
+{ "maxPlayers": 4 }
+~~~
+
+Classic Ludo accepts room sizes from 2 to 4. The response contains the room snapshot and WebSocket path.
+
+### Room snapshot
+
+GET /v1/rooms/ROOM_CODE with Authorization: Bearer SESSION_TOKEN.
+
+### WebSocket connection
+
+Connect to /v1/rooms/ROOM_CODE/ws using WSS in production and send the bearer token in the Upgrade request's Authorization header. After the socket opens, send:
+
+~~~json
 {
-  "type": "event.name",
-  "payload": {}
+  "type": "room.join",
+  "payload": {
+    "roomCode": "ABCD23",
+    "playerId": "player-id-from-session",
+    "displayName": "Player One"
+  }
 }
-```
+~~~
 
-The transport deliberately does not implement Ludo rules. The server must validate every game action and publish the canonical game state.
+The server verifies that the playerId equals the authenticated token subject. The display name used for the room comes from the signed session, not from the client message.
 
-### Configuration example
+### Room and game events
 
-Do not hard-code a production endpoint in source control. After a backend has been deployed, provide its WSS URL through an appropriate build configuration or app settings:
+Client events:
 
-```kotlin
-val client = LudoWebSocketClient(
-    MultiplayerConfig(
-        webSocketUrl = BuildConfig.MULTIPLAYER_WS_URL
-    )
-)
-
-client.connect()
-
-client.joinRoom(
-    roomCode = "AB12CD",
-    playerId = localPlayerId,
-    displayName = playerName
-)
-```
-
-The example assumes that `MULTIPLAYER_WS_URL` has been declared in the app's Gradle configuration. It is not currently a ready-to-use production setting, and no public endpoint is bundled with the repository.
-
-Collect messages in a lifecycle-aware coroutine:
-
-```kotlin
-lifecycleScope.launch {
-    repeatOnLifecycle(Lifecycle.State.STARTED) {
-        client.messages.collect { rawJson ->
-            // Parse the server event and update application state.
-        }
-    }
-}
-```
-
-Call `disconnect()` when leaving an online room. Call `release()` when the component that owns the client is permanently destroyed. Do not call `release()` if the same client instance is expected to be reused.
-
-## Event contract
-
-The following is the proposed client/server contract. It is a protocol specification, not proof that a backend handler already exists.
-
-### Client to server
-
-| Event | Payload | Purpose |
+| Event | Payload | Authorization |
 |---|---|---|
-| `room.join` | `roomCode`, `playerId`, `displayName` | Request room membership |
-| `game.action` | `actionId`, `expectedVersion`, `action` | Submit a player action |
-| `room.leave` | `roomCode` | Leave a room |
+| room.join | roomCode, playerId, displayName | Authenticated room member |
+| room.start | empty object | Room host only; minimum two joined players |
+| room.leave | empty object | Authenticated room member |
+| game.action | actionId, expectedVersion, action | Current player whose turn it is |
 
-### Server to client
+Game action examples:
 
-| Event | Purpose |
-|---|---|
-| `room.joined` | Confirms membership and returns the current room snapshot |
-| `room.player_joined` | Announces a new player |
-| `room.player_left` | Announces a departure |
-| `game.state` | Publishes canonical game state and monotonically increasing version |
-| `game.rejected` | Rejects an invalid, stale or out-of-turn action |
-| `server.error` | Returns a safe, user-displayable error code |
-| `room.closed` | Indicates that the room is no longer available |
+~~~json
+{
+  "type": "game.action",
+  "payload": {
+    "actionId": "unique-action-id-0001",
+    "expectedVersion": 1,
+    "action": { "type": "dice.roll" }
+  }
+}
+~~~
 
-The backend implementation must define and validate exact payload schemas, field lengths, allowed values and protocol versioning before public release.
+~~~json
+{
+  "type": "game.action",
+  "payload": {
+    "actionId": "unique-action-id-0002",
+    "expectedVersion": 2,
+    "action": { "type": "token.move", "tokenId": "player-id_t0" }
+  }
+}
+~~~
 
-## Authoritative game rules
+Server events include transport.ready, room.joined, room.player_joined, room.player_left, game.state, game.ack, game.rejected, server.error and room.closed.
 
-The server must own all trusted game state and outcomes:
+## Authoritative rules and anti-cheat boundary
 
-1. Generate dice values on the server using a cryptographically secure random source.
-2. Validate whose turn it is and whether the submitted action is legal.
-3. Validate token movement, safe-square rules, captures and exact home-lane completion.
-4. Apply bonus-roll and three-consecutive-sixes rules.
-5. Detect wins and publish a canonical state with a monotonically increasing version.
-6. Reject duplicate or stale actions using action IDs and expected state versions.
+The client never submits a trusted dice result. The server generates dice using Web Crypto random bytes with rejection sampling. It validates:
 
-The client must never submit a dice result as trusted input. It should render the server-confirmed state rather than independently deciding an online match outcome.
+- Authenticated player identity and room membership.
+- Room capacity, host-only game start and current turn ownership.
+- Six-to-enter, token movement bounds and exact home-lane finish.
+- Safe squares, captures, bonus rolls and three consecutive sixes.
+- Action IDs for duplicate submissions and expected state version for stale actions.
 
-## Security requirements
+Every accepted action updates the persisted game state and increments its version. The server broadcasts the canonical state. Clients should render that state and never decide online match outcomes locally.
 
-- Use WSS in production. The current configuration rejects plain `ws://` endpoints.
-- Authenticate players with short-lived, server-issued session tokens before enabling public rooms or matchmaking.
-- A player ID, display name or room code is not authentication.
-- Do not place privileged API keys, signing secrets, permanent credentials or TURN credentials in the APK.
-- Validate room membership and every action on the server.
-- Enforce message-size limits, schema validation, per-player rate limits and room capacity limits.
-- Avoid returning internal stack traces or sensitive infrastructure details to clients.
-- Store only the minimum state needed for match recovery.
-- Use secure token refresh/revocation and define how expired sessions are handled.
+The game state model follows the Android MVP: token progress -1 for yard, 0–51 for the shared track and 52–57 for home lane/finish.
+
+## Security and operational controls
+
+- HS256 signing secret is a Worker secret, not a source-controlled variable.
+- Session tokens expire after 24 hours.
+- Guest session creation is rate-limited by a Durable Object using a hashed client IP key.
+- Room capacity is hard-limited to 2–4 players.
+- WebSocket messages are limited to 8 KiB.
+- Player actions are limited to 30 per player per minute.
+- Duplicate action IDs are idempotently acknowledged.
+- Room state is stored in Durable Object SQLite storage.
+- Rooms expire after 24 hours.
+- Internal errors are returned as generic responses; structured errors are logged.
+- CORS is enabled for the simple JSON API; production web clients should narrow allowed origins if a browser frontend is added.
+
+These controls are an initial baseline, not a full anti-abuse or commercial launch security audit. Before public release, add edge-level rate limiting/bot controls, token revocation strategy, abuse monitoring, privacy review and penetration testing.
 
 ## Reconnect and recovery
 
-The Android transport can retry a dropped connection, but reconnecting the socket does not automatically restore room membership or game state.
+The Android WebSocket client resends its last room.join event after reconnect. The Durable Object restores room state from SQLite and sends a fresh room.joined snapshot. The Compose lobby consumes room.joined and game.state events to refresh its player roster, current game state and version. Full visual board restoration, animation reconciliation and polished user-facing reconnect/rejoin states remain pending. End-to-end recovery still needs multi-device testing.
 
-The backend milestone must add a secure resume flow, for example:
+## Android integration example
 
-1. Issue a short-lived room session/resume token after successful authentication and room join.
-2. On reconnect, authenticate the resume request and verify that the player still belongs to the room.
-3. Send the latest canonical room snapshot and state version.
-4. Let the client discard stale local state and render the server snapshot.
-5. Prevent a previous or revoked resume token from restoring access.
+After creating a guest session and room through MultiplayerApi, construct the client using the Worker hostname and room code:
 
-Do not treat automatic socket reconnection as completed match recovery.
+~~~kotlin
+val config = MultiplayerConfig(
+    webSocketUrl = "wss://YOUR-WORKER.workers.dev/v1/rooms/{roomCode}/ws",
+    sessionToken = guestSession.sessionToken,
+    roomCode = room.roomCode
+)
+val client = LudoWebSocketClient(config)
+client.connect()
+~~~
 
-## Backend deployment direction
+Wait for ConnectionState.Connected before sending the initial room.join event. Keep the session token in memory where possible and never log it. The Compose lobby and basic server-driven controls are integrated through the Games screen. The online mode currently displays player/state information and token action buttons; a visual online board and animation synchronization remain pending.
 
-The planned backend is Cloudflare Workers with Durable Objects for room coordination. Before deployment, implement and test:
+## Deployment
 
-- WebSocket upgrade and connection lifecycle.
-- Room creation, joining, leaving and expiry.
-- Room capacity enforcement (Classic Ludo: 2–4 players).
-- Authentication and authorization.
-- Authoritative Ludo state machine and dice generation.
-- Versioned state broadcasts and idempotent action handling.
-- Reconnect/resume and abandoned-room cleanup.
-- Rate limits, payload limits, observability and abuse protection.
+Deployment is intentionally not performed by repository automation. The account owner must:
 
-Keep Cloudflare usage within the selected account's current plan limits. A free tier is not an unlimited-capacity guarantee; measure request volume, Durable Object usage, storage and connection duration before opening public access.
+1. Review the current Cloudflare plan and Durable Objects limits/pricing.
+2. Run npx wrangler login from multiplayer-worker.
+3. Set SESSION_SIGNING_SECRET with npx wrangler secret put SESSION_SIGNING_SECRET.
+4. Run npm run deploy.
+5. Verify /health and exercise guest-session, room-create and multi-client WebSocket flows.
+6. Configure the Android API and WSS endpoint without committing credentials.
+
+A Cloudflare free plan is not unlimited capacity. Monitor Worker CPU, requests, Durable Object active duration, SQLite rows read/written and storage before public launch.
 
 ## WebRTC, STUN and TURN
 
-WebRTC, STUN and TURN are intentionally not part of the current Ludo game-state transport. Keep WebSocket as the primary authoritative channel. Reconsider WebRTC only if a separate feature such as optional voice/video chat genuinely benefits from peer-to-peer media. If that happens, use short-lived TURN credentials issued by a backend; never embed permanent TURN credentials in the APK.
-
-## Testing checklist for the online milestone
-
-- [ ] Unit-test event serialization and parsing.
-- [ ] Test valid and invalid WSS configuration.
-- [ ] Test connect, disconnect, server close and reconnect exhaustion.
-- [ ] Test room authorization and capacity boundaries.
-- [ ] Test invalid turn, illegal movement, stale version and duplicate action rejection.
-- [ ] Test server-generated dice and deterministic rule-state transitions.
-- [ ] Test reconnect/resume and expired/revoked tokens.
-- [ ] Run multi-client integration tests and load tests before increasing room or player limits.
-- [ ] Verify the Android UI recovers cleanly from network loss and server errors.
-
-## Current limitations
-
-This repository does not currently include a deployed Cloudflare Worker/Durable Object backend, matchmaking service, server-side authoritative Ludo rules, a production WSS endpoint, or a complete online game UI integration. Do not advertise online multiplayer as available until those components and end-to-end tests are complete.
+WebRTC, STUN and TURN are intentionally excluded from Ludo game-state transport. WebSocket remains the primary authoritative channel. Consider WebRTC only for an optional media feature such as voice chat. If introduced, issue short-lived TURN credentials from the backend; never embed permanent TURN credentials in the APK.

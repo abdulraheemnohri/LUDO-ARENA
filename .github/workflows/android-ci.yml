@@ -1,4 +1,4 @@
-name: Android CI
+name: Android and Worker CI
 
 on:
   push:
@@ -10,11 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
-      # This repository uses SHA-256 Git object IDs; downloading the source
-      # archive avoids checkout-action assumptions about SHA-1 object IDs.
       - name: Download source archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,7 +45,7 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Run unit tests
+      - name: Run Android unit tests
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK
@@ -59,3 +57,33 @@ jobs:
           name: ludo-arena-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" \
+            --output source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+          cp -a source/. .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Worker dependencies
+        run: npm install --prefix multiplayer-worker --no-audit --no-fund --legacy-peer-deps
+
+      - name: Type-check Worker
+        run: npm --prefix multiplayer-worker run typecheck
+
+      - name: Test Worker
+        run: npm --prefix multiplayer-worker test
