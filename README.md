@@ -13,7 +13,7 @@ LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Comp
 - [x] Pure Kotlin Classic Ludo rules engine
 - [x] Four-player Pass & Play MVP; engine supports 2–4 players
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
-- [x] Engine unit tests
+- [x] Engine unit tests for turn flow, captures, safe squares and finish conditions
 - [x] WebSocket-first Android transport foundation with connection state, message stream and bounded reconnect
 
 ### Not implemented yet
