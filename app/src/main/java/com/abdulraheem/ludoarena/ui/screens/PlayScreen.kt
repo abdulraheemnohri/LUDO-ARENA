@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +18,8 @@ import com.abdulraheem.ludoarena.data.MatchRepository
 import com.abdulraheem.ludoarena.engine.*
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.text.DateFormat
+import java.util.Date
 
 private val boardColors = listOf(Color(0xFFE85B65), Color(0xFF35B879), Color(0xFFF2C94C), Color(0xFF5687F5))
 private val trackCells = listOf(
@@ -38,6 +41,7 @@ fun PlayScreen(matchRepository: MatchRepository) {
     var matchId by remember { mutableStateOf<String?>(null) }
     var isRestoring by remember { mutableStateOf(true) }
     val game = state
+    val recentMatches by matchRepository.recentMatches.collectAsStateWithLifecycle(initialValue = emptyList())
 
     LaunchedEffect(matchRepository) {
         val saved = runCatching { matchRepository.loadLatest() }.getOrNull()
@@ -104,6 +108,40 @@ fun PlayScreen(matchRepository: MatchRepository) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (recentMatches.isNotEmpty()) {
+                Text("Recent matches", style = MaterialTheme.typography.titleMedium)
+                recentMatches.forEach { saved ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(if (saved.isFinished) "Completed match" else "Saved match")
+                                Text(
+                                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                                        .format(Date(saved.updatedAt)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    val restored = matchRepository.load(saved.matchId)
+                                    if (restored != null) {
+                                        matchId = saved.matchId
+                                        state = restored
+                                    }
+                                }
+                            }) { Text("Resume") }
+                            TextButton(onClick = {
+                                scope.launch { matchRepository.delete(saved.matchId) }
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
         }
     } else {
         Column(
