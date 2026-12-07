@@ -22,11 +22,12 @@ private data class GameCard(val title: String, val subtitle: String, val status:
 fun GamesScreen(
     onPlayLudo: () -> Unit,
     onOnlineMultiplayer: () -> Unit,
-    onPlayTicTacToe: () -> Unit
+    onPlayTicTacToe: () -> Unit,
+    onPlaySnakesLadders: () -> Unit
 ) {
     val games = listOf(
         GameCard("Classic Ludo", "Four tokens · Dice · Captures", "PLAYABLE"),
-        GameCard("Snakes & Ladders", "Race to the final square", "COMING SOON"),
+        GameCard("Snakes & Ladders", "Race to the final square", "PLAYABLE"),
         GameCard("Tic Tac Toe", "Quick two-player strategy", "PLAYABLE"),
         GameCard("Chess", "Classic strategy", "COMING SOON"),
         GameCard("Checkers", "Capture and outplay", "COMING SOON"),
@@ -65,7 +66,7 @@ fun GamesScreen(
                             color = MaterialTheme.colorScheme.primary)
                     }
                     if (game.status == "PLAYABLE") {
-                        Button(onClick = if (game.title == "Tic Tac Toe") onPlayTicTacToe else onPlayLudo) { Text("Play") }
+                        Button(onClick = when (game.title) { "Tic Tac Toe" -> onPlayTicTacToe; "Snakes & Ladders" -> onPlaySnakesLadders; else -> onPlayLudo }) { Text("Play") }
                     }
                 }
             }
