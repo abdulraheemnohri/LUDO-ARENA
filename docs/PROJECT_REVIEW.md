@@ -19,6 +19,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Local profile/preferences | Room-backed local data |
 | Classic Ludo engine | 2–4 players, dice, six-to-enter, captures, safe squares, exact finish, bonus six and three-sixes penalty |
 | Tic Tac Toe | Playable offline 2-player game with pure Kotlin rules, win/draw detection and unit tests |
+| Snakes & Ladders | Playable offline 2–4 player game; fixed ladder/snake transitions, exact 100 rule, Compose board and pure Kotlin tests |
 | Local gameplay | Pass & Play on one device with automatic Room-backed save/restore |
 | Match history | Last 20 local matches, resume and delete actions |
 | Gameplay preferences | Sound and haptic preferences persisted and applied to dice/token actions; reduced-motion preference stored |
@@ -50,7 +51,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 6. Local Pass & Play history is implemented in Room (latest 20, resume/delete). Online room state persists in its Durable Object, but there is no player-facing online match history or durable recovery after the room's configured expiry.
 7. Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
 8. Sound and haptic preferences are connected to dice/token actions. Multiplayer defaults (Worker URL, player name, room capacity) persist from Settings into the online lobby. Reduced-motion is stored but has no visible effect until gameplay animations exist; verify feedback on real devices.
-9. Tic Tac Toe is now playable offline and tested. Remaining game library entries (Snakes & Ladders, Chess, Checkers, Dominoes, Carrom) remain placeholders without rules engines.
+9. Tic Tac Toe and Snakes & Ladders are now playable offline and have rules-engine tests. Remaining game library entries (Chess, Checkers, Dominoes, Carrom) remain placeholders without rules engines.
 10. Board rendering needs visual QA for geometry, token stacking, safe-square markers, small-screen sizing, landscape layout, contrast and accessibility.
 11. No Compose instrumentation/device tests yet. Add navigation, rotation, TalkBack and lifecycle tests.
 
