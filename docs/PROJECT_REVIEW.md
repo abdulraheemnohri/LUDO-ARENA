@@ -18,6 +18,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Navigation | Home, Games, Play, Profile, Settings |
 | Local profile/preferences | Room-backed local data |
 | Classic Ludo engine | 2–4 players, dice, six-to-enter, captures, safe squares, exact finish, bonus six and three-sixes penalty |
+| Tic Tac Toe | Playable offline 2-player game with pure Kotlin rules, win/draw detection and unit tests |
 | Local gameplay | Pass & Play on one device with automatic Room-backed save/restore |
 | Match history | Last 20 local matches, resume and delete actions |
 | Gameplay preferences | Sound and haptic preferences persisted and applied to dice/token actions; reduced-motion preference stored |
@@ -25,7 +26,8 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Board UI | Compose Canvas board and token display |
 | Android online API | Guest session and room creation REST client |
 | Android WebSocket | WSS-only URL, bearer token, join, start, actions, inbound events and bounded reconnect |
-| Multiplayer settings | Saved Worker URL, default display name and room capacity are editable in Settings and loaded by Online Multiplayer |\n| Online Compose UI | Guest session, room creation/join, player roster, host start, server-driven dice/token actions, canonical online board, manual reconnect and stale snapshot guard |
+| Multiplayer settings | Saved Worker URL, default display name and room capacity are editable in Settings and loaded by Online Multiplayer |
+| Online Compose UI | Guest session, room creation/join, player roster, host start, server-driven dice/token actions, canonical online board, manual reconnect and stale snapshot guard |
 | Cloudflare Worker | Health, guest session, room create and room snapshot routes |
 | Guest auth | Signed 24-hour HS256 token and per-IP Durable Object rate limit |
 | Room coordination | SQLite-backed Durable Object per room and hibernatable WebSockets |
@@ -37,10 +39,10 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 ### High priority
 
-1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start, server-driven dice/token controls and a source-level online board renderer driven by canonical snapshots. Board visual QA, animation sync and polished recovery UX remain pending.
+1. Online UI is partially integrated. The Compose lobby supports guest sessions, create/join by room code, player roster, host start, server-driven dice/token controls, canonical snapshot board rendering, persisted connection defaults, manual reconnect and stale snapshot guard. Board visual QA, animation sync and polished recovery UX remain pending.
 2. Backend is not deployed. A production Worker hostname and SESSION_SIGNING_SECRET must be configured by the account owner.
 3. End-to-end validation remains pending. Run two or more Android clients against a deployed preview and verify join, host start, dice, moves, disconnect and resume.
-4. Basic rejoin snapshot reconciliation is wired into the lobby and text-based game controls. Visual board restoration, animation reconciliation and polished reconnect/rejoin UX remain pending.
+4. Manual reconnect and snapshot restoration are wired into the lobby; stale lower-version snapshots are ignored. Animation reconciliation and polished reconnect/rejoin UX remain pending.
 5. Public guest access needs stronger anti-abuse controls before launch, including edge-level rate limiting/bot challenge and a token revocation policy.
 
 ### Medium priority
@@ -48,7 +50,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 6. Local Pass & Play history is implemented in Room (latest 20, resume/delete). Online room state persists in its Durable Object, but there is no player-facing online match history or durable recovery after the room's configured expiry.
 7. Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
 8. Sound and haptic preferences are connected to dice/token actions. Multiplayer defaults (Worker URL, player name, room capacity) persist from Settings into the online lobby. Reduced-motion is stored but has no visible effect until gameplay animations exist; verify feedback on real devices.
-9. Other game library entries remain placeholders without rules engines.
+9. Tic Tac Toe is now playable offline and tested. Remaining game library entries (Snakes & Ladders, Chess, Checkers, Dominoes, Carrom) remain placeholders without rules engines.
 10. Board rendering needs visual QA for geometry, token stacking, safe-square markers, small-screen sizing, landscape layout, contrast and accessibility.
 11. No Compose instrumentation/device tests yet. Add navigation, rotation, TalkBack and lifecycle tests.
 
