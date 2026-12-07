@@ -24,10 +24,6 @@ private val trackCells = listOf(
     14 to 7, 14 to 6, 13 to 6, 12 to 6, 11 to 6, 10 to 6, 9 to 6, 8 to 5, 8 to 4, 8 to 3, 8 to 2, 8 to 1, 8 to 0,
     7 to 0, 6 to 0
 )
-private val homeLanes = listOf(
-    (7 to 1)..(7 to 5), (1 to 7)..(5 to 7), (7 to 13)..(7 to 9), (13 to 7)..(9 to 7)
-)
-
 @Composable
 fun PlayScreen() {
     val engine = remember { LudoEngine() }
