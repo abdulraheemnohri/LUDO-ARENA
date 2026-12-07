@@ -309,6 +309,7 @@ fun MultiplayerScreen() {
                         Spacer(Modifier.height(4.dp))
                         Text("Classic Ludo · State version " + gameVersion, style = MaterialTheme.typography.titleMedium)
                         Text(gameState?.optString("message", "Game in progress") ?: "Game in progress")
+                        OnlineLudoBoard(gameState!!, Modifier.fillMaxWidth())
                         Text(if (winnerId != null) "Winner: " + winnerId else "Current turn: " + (currentPlayer?.optString("name") ?: "Waiting"))
                         if (winnerId == null && isMyTurn && diceValue == null) {
                             Button(

@@ -197,3 +197,10 @@ A Cloudflare free plan is not unlimited capacity. Monitor Worker CPU, requests, 
 ## WebRTC, STUN and TURN
 
 WebRTC, STUN and TURN are intentionally excluded from Ludo game-state transport. WebSocket remains the primary authoritative channel. Consider WebRTC only for an optional media feature such as voice chat. If introduced, issue short-lived TURN credentials from the backend; never embed permanent TURN credentials in the APK.
+
+
+## Android online board
+
+The online multiplayer screen renders the current board using `OnlineLudoBoard`. It consumes the latest `game.state` snapshot from the Worker and projects each player's server-provided `startIndex` and token `progress` onto the board. It does not call the local `LudoEngine` and does not decide legal moves. Dice rolls and token moves remain server actions tagged with the current state version.
+
+The existing offline `PlayScreen` and local rules engine are unchanged. Token movement interpolation, board accessibility semantics and deployed multi-device validation remain follow-up work.
