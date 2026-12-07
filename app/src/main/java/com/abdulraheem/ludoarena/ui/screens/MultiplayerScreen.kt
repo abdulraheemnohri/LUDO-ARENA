@@ -1,5 +1,6 @@
 package com.abdulraheem.ludoarena.ui.screens
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
