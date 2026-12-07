@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +40,15 @@ fun SettingsScreen() {
     var reducedMotion by remember {
         mutableStateOf(preferences.getBoolean("reduced_motion", false))
     }
+    var multiplayerServer by remember {
+        mutableStateOf(preferences.getString("multiplayer_server_url", "") ?: "")
+    }
+    var multiplayerName by remember {
+        mutableStateOf(preferences.getString("multiplayer_display_name", "Player") ?: "Player")
+    }
+    var multiplayerCapacity by remember {
+        mutableIntStateOf(preferences.getInt("multiplayer_max_players", 4).coerceIn(2, 4))
+    }
 
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -55,10 +67,45 @@ fun SettingsScreen() {
             reducedMotion = it
             preferences.edit().putBoolean("reduced_motion", it).apply()
         }
+        Text("Multiplayer defaults", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = multiplayerServer,
+            onValueChange = {
+                multiplayerServer = it.trim()
+                preferences.edit().putString("multiplayer_server_url", it.trim()).apply()
+            },
+            label = { Text("Worker HTTPS URL") },
+            placeholder = { Text("https://your-worker.workers.dev") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = multiplayerName,
+            onValueChange = {
+                multiplayerName = it.take(20)
+                preferences.edit().putString("multiplayer_display_name", it.take(20)).apply()
+            },
+            label = { Text("Default player name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("Default room capacity")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (2..4).forEach { count ->
+                FilterChip(
+                    selected = multiplayerCapacity == count,
+                    onClick = {
+                        multiplayerCapacity = count
+                        preferences.edit().putInt("multiplayer_max_players", count).apply()
+                    },
+                    label = { Text(count.toString()) }
+                )
+            }
+        }
         Text("LUDO ARENA · v0.1.0", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Offline-first. No account required. No ads or tracking.")
         Text(
-            "Sound and haptic feedback are used for dice rolls and token moves. Reduced motion is reserved for future animated interactions.",
+            "Sound and haptic feedback are used for dice rolls and token moves. Reduced motion will apply as gameplay animations are added. Multiplayer defaults are saved on this device.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
