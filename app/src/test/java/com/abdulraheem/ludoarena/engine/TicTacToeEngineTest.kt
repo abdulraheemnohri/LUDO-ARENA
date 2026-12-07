@@ -36,7 +36,7 @@ class TicTacToeEngineTest {
             TicTacToeEngine.play(s, 0)
             fail("Expected occupied cell rejection")
         } catch (_: IllegalArgumentException) { }
-        listOf(1, 3, 4, 2).forEach { s = TicTacToeEngine.play(s, it) }
+        listOf(1, 3, 4, 2, 5, 6).forEach { s = TicTacToeEngine.play(s, it) }
         try {
             TicTacToeEngine.play(s, 5)
             fail("Expected finished game rejection")
