@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.ui.unit.dp
 import com.abdulraheem.ludoarena.data.MatchRepository
 import com.abdulraheem.ludoarena.engine.*
@@ -35,6 +40,23 @@ private val trackCells = listOf(
 fun PlayScreen(matchRepository: MatchRepository) {
     val engine = remember { LudoEngine() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val preferences = remember(context) {
+        context.getSharedPreferences("ludo_arena_settings", android.content.Context.MODE_PRIVATE)
+    }
+    val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 50) }
+    DisposableEffect(toneGenerator) {
+        onDispose { toneGenerator.release() }
+    }
+    fun provideGameFeedback() {
+        if (preferences.getBoolean("haptic_feedback", true)) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        if (preferences.getBoolean("sound_effects", true)) {
+            toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
+        }
+    }
     var playerCount by remember { mutableIntStateOf(4) }
     var names by remember { mutableStateOf(listOf("Player 1", "Player 2", "Player 3", "Player 4")) }
     var state by remember { mutableStateOf<LudoState?>(null) }
@@ -164,7 +186,7 @@ fun PlayScreen(matchRepository: MatchRepository) {
                 ) {
                     Text(game.message)
                     if (game.winnerId == null && game.diceValue == null) {
-                        Button(onClick = { persist(engine.roll(game)) }) { Text("Roll dice  🎲") }
+                        Button(onClick = { provideGameFeedback(); persist(engine.roll(game)) }) { Text("Roll dice  🎲") }
                     }
                     game.diceValue?.let { Text("Dice: $it", style = MaterialTheme.typography.headlineMedium) }
                     val legal = engine.legalTokenIds(game)
@@ -172,7 +194,7 @@ fun PlayScreen(matchRepository: MatchRepository) {
                         Text("Choose a token")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             legal.forEach { id ->
-                                OutlinedButton(onClick = { persist(engine.move(game, id)) }) {
+                                OutlinedButton(onClick = { provideGameFeedback(); persist(engine.move(game, id)) }) {
                                     Text("Token ${id.substringAfterLast('_').toInt() + 1}")
                                 }
                             }
