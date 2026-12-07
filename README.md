@@ -8,10 +8,14 @@ LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Comp
 - [x] Android 8.0+ baseline (minSdk 26)
 - [x] Material 3 dark/light theme following the system setting
 - [x] Home, Games, Play, Profile and Settings navigation
-- [x] Room-backed local player profile and persisted local preferences
-- [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play
+- [x] Room-backed local player profile, saved match snapshots and persistent local preferences
+- [x] Automatic Pass & Play save/restore after app restarts
+- [x] Local match history (latest 20), resume and delete controls
+- [x] Versioned match snapshot codec with validation and round-trip tests
+- [x] Sound and haptic feedback for dice rolls and token moves
+- [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play with local match persistence
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
-- [x] JVM unit tests for local game rules and multiplayer configuration
+- [x] JVM unit tests for local game rules, multiplayer configuration and match snapshot serialization
 - [x] Authenticated Android REST client for guest sessions and room creation
 - [x] WSS client with bearer authentication, room join, host start, action submission and bounded reconnect
 - [x] Compose online lobby with guest session, room creation/join, player roster and host start
@@ -89,7 +93,7 @@ See [Multiplayer Worker setup](multiplayer-worker/README.md) and [Online Multipl
 ## Architecture
 
 - app/engine: Android-independent local game rules.
-- app/data: Room database and local profile/preferences.
+- app/data: Room database, local profile, versioned match snapshots, match history and local preferences.
 - app/network: REST API and authenticated WebSocket transport.
 - app/ui: Compose screens, navigation and theme.
 - multiplayer-worker/src: Cloudflare Worker API, authentication, guest limiter and room Durable Objects.
