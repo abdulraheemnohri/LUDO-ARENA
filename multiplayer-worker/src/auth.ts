@@ -25,10 +25,10 @@ export async function issueSessionToken(secret: string, subject: string, name: s
   const claims: SessionClaims = { sub: subject, name, iat: now, exp: now + lifetimeSeconds };
   const header = encodeBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const payload = encodeBase64Url(encoder.encode(JSON.stringify(claims)));
-  const unsigned = "${header}.${payload}";
+  const unsigned = header + "." + payload;
   const key = await signingKey(secret, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(unsigned)));
-  return { token: "${unsigned}.${encodeBase64Url(signature)}", claims };
+  return { token: unsigned + "." + encodeBase64Url(signature), claims };
 }
 export async function verifySessionToken(secret: string, token: string): Promise<SessionClaims | null> {
   try {
@@ -38,9 +38,14 @@ export async function verifySessionToken(secret: string, token: string): Promise
     const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(headerPart!))) as { alg?: string };
     if (header.alg !== "HS256") return null;
     const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(payloadPart!))) as SessionClaims;
-    if (typeof claims.sub !== "string" || typeof claims.name !== "string" || typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (typeof claims.sub !== "string" || typeof claims.name !== "string" ||
+        typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
     const key = await signingKey(secret, ["verify"]);
-    const valid = await crypto.subtle.verify("HMAC", key, decodeBase64Url(signaturePart!), encoder.encode("${headerPart}.${payloadPart}"));
+    const signatureBytes = decodeBase64Url(signaturePart!);
+    const signatureBuffer = signatureBytes.buffer as ArrayBuffer;
+    const signedData = encoder.encode(headerPart + "." + payloadPart);
+    const signedDataBuffer = signedData.buffer as ArrayBuffer;
+    const valid = await crypto.subtle.verify("HMAC", key, signatureBuffer, signedDataBuffer);
     return valid ? claims : null;
   } catch {
     return null;

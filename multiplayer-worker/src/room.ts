@@ -16,6 +16,7 @@ interface SocketAttachment {
 }
 
 interface RoomMeta {
+  [key: string]: string | number | null;
   code: string;
   hostId: string;
   maxPlayers: number;
@@ -23,6 +24,7 @@ interface RoomMeta {
 }
 
 interface RoomPlayerRecord {
+  [key: string]: string | number | null;
   player_id: string;
   display_name: string;
   connected: number;
@@ -30,6 +32,7 @@ interface RoomPlayerRecord {
 }
 
 interface StoredGame {
+  [key: string]: string | number | null;
   state_json: string;
   version: number;
 }

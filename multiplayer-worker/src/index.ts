@@ -109,7 +109,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       const room = env.ROOMS.getByName(code);
       try {
         const snapshot = await room.createRoom(code, { id: claims.sub, name: claims.name }, maxPlayers);
-        return json({ room: snapshot, webSocketPath: "/v1/rooms/${code}/ws" }, 201);
+        return json({ room: snapshot, webSocketPath: "/v1/rooms/" + code + "/ws" }, 201);
       } catch (error) {
         if (!(error instanceof Error) || error.message !== "Room already exists") throw error;
       }
@@ -118,16 +118,16 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   }
   return json({ error: "Not found" }, 404);
 }
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    try { return await handleRequest(request, env); }
-    catch (error) {
-      console.error(JSON.stringify({
-        message: "request_failed",
-        path: new URL(request.url).pathname,
-        error: error instanceof Error ? error.message : "unknown"
-      }));
-      return json({ error: "Internal server error" }, 500);
-    }
+export async function fetchHandler(request: Request, env: Env): Promise<Response> {
+  try { return await handleRequest(request, env); }
+  catch (error) {
+    console.error(JSON.stringify({
+      message: "request_failed",
+      path: new URL(request.url).pathname,
+      error: error instanceof Error ? error.message : "unknown"
+    }));
+    return json({ error: "Internal server error" }, 500);
   }
-} satisfies ExportedHandler<Env>;
+}
+
+export default { fetch: fetchHandler } satisfies ExportedHandler<Env>;
