@@ -1,3 +1,4 @@
+import android.content.Context
 package com.abdulraheem.ludoarena.ui.screens
 
 import androidx.compose.foundation.layout.aspectRatio
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.abdulraheem.ludoarena.network.ConnectionState
 import com.abdulraheem.ludoarena.network.CreatedRoom
@@ -49,10 +51,20 @@ private data class OnlineRoomPlayer(
 
 @Composable
 fun MultiplayerScreen() {
-    var serverUrl by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("Player") }
+    val context = LocalContext.current
+    val preferences = remember(context) {
+        context.getSharedPreferences("ludo_arena_settings", Context.MODE_PRIVATE)
+    }
+    var serverUrl by remember {
+        mutableStateOf(preferences.getString("multiplayer_server_url", "") ?: "")
+    }
+    var displayName by remember {
+        mutableStateOf(preferences.getString("multiplayer_display_name", "Player") ?: "Player")
+    }
     var roomCode by remember { mutableStateOf("") }
-    var maxPlayers by remember { mutableIntStateOf(4) }
+    var maxPlayers by remember {
+        mutableIntStateOf(preferences.getInt("multiplayer_max_players", 4).coerceIn(2, 4))
+    }
     var session by remember { mutableStateOf<GuestSession?>(null) }
     var room by remember { mutableStateOf<CreatedRoom?>(null) }
     var activeClient by remember { mutableStateOf<LudoWebSocketClient?>(null) }
@@ -199,7 +211,10 @@ fun MultiplayerScreen() {
                 Text("Server connection", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = serverUrl,
-                    onValueChange = { serverUrl = it.trim() },
+                    onValueChange = {
+                        serverUrl = it.trim()
+                        preferences.edit().putString("multiplayer_server_url", it.trim()).apply()
+                    },
                     label = { Text("Worker HTTPS base URL") },
                     placeholder = { Text("https://your-worker.workers.dev") },
                     singleLine = true,
@@ -207,7 +222,10 @@ fun MultiplayerScreen() {
                 )
                 OutlinedTextField(
                     value = displayName,
-                    onValueChange = { displayName = it.take(20) },
+                    onValueChange = {
+                        displayName = it.take(20)
+                        preferences.edit().putString("multiplayer_display_name", it.take(20)).apply()
+                    },
                     label = { Text("Player name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -217,7 +235,10 @@ fun MultiplayerScreen() {
                     (2..4).forEach { count ->
                         FilterChip(
                             selected = maxPlayers == count,
-                            onClick = { maxPlayers = count },
+                            onClick = {
+                                maxPlayers = count
+                                preferences.edit().putInt("multiplayer_max_players", count).apply()
+                            },
                             label = { Text(count.toString()) }
                         )
                     }
