@@ -70,8 +70,8 @@ class HostAuthorityGuard(private val localRole: TransportRole) {
         GameMessageType.SNAPSHOT -> {
             if (localRole == TransportRole.HOST) false
             else {
-                val version = message.stateVersion ?: return false
-                if (version <= lastVersion) false
+                val version = message.stateVersion
+                if (version == null || version <= lastVersion) false
                 else {
                     lastVersion = version
                     true
