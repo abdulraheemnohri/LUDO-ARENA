@@ -16,6 +16,7 @@ LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Comp
 - [x] WSS client with bearer authentication, room join, host start, action submission and bounded reconnect
 - [x] Compose online lobby with guest session, room creation/join, player roster and host start
 - [x] Basic server-driven online match controls for dice rolls and legal token selection
+- [x] Online Classic Ludo board rendered from authoritative server snapshots
 - [x] Cloudflare Worker API source for guest sessions, room creation and room snapshots
 - [x] SQLite-backed Durable Objects for per-room coordination and hibernatable WebSockets
 - [x] Server-authoritative Classic Ludo rules, secure server dice, state versions and duplicate action handling
@@ -25,7 +26,7 @@ LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Comp
 ## Not complete / next work
 
 - [ ] Deploy Worker and configure a production signing secret and WSS endpoint
-- [ ] Add a visual online Ludo board synchronized with server snapshots
+- [ ] Add token movement interpolation/animation and accessibility labels to the online board
 - [ ] End-to-end multi-device WebSocket tests against a deployed preview
 - [ ] Polish reconnect/resume UX, player rejoin policy and match persistence across room expiry
 - [ ] Stronger guest abuse controls (for example, edge-level rate limits / bot challenge) before public launch
