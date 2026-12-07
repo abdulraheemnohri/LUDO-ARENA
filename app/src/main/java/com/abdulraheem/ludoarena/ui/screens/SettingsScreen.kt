@@ -58,7 +58,7 @@ fun SettingsScreen() {
         Text("LUDO ARENA · v0.1.0", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Offline-first. No account required. No ads or tracking.")
         Text(
-            "Preferences are saved on this device. Sound, haptic and motion effects will be connected to gameplay in a later update.",
+            "Sound and haptic feedback are used for dice rolls and token moves. Reduced motion is reserved for future animated interactions.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
