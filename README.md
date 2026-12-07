@@ -1,6 +1,6 @@
 # LUDO ARENA — Android Offline Board Games
 
-LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The app includes local Classic Ludo and a playable offline Tic Tac Toe, plus an initial Cloudflare multiplayer backend and online Classic Ludo lobby/board source. The Worker is not deployed and online play still needs multi-device validation.
+LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The app includes local Classic Ludo and playable offline Tic Tac Toe and Snakes & Ladders, plus an initial Cloudflare multiplayer backend and online Classic Ludo lobby/board source. The Worker is not deployed and online play still needs multi-device validation.
 
 ## Project master brief
 
@@ -19,6 +19,7 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 - [x] Sound and haptic feedback for dice rolls and token moves
 - [x] Persisted multiplayer defaults: Worker URL, player name and room capacity
 - [x] Playable offline Tic Tac Toe with pure Kotlin rules, win/draw detection and unit tests
+- [x] Playable offline Snakes & Ladders (2–4 players), fixed snakes/ladders, exact-100 win rule and unit tests
 - [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play with local match persistence
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
 - [x] JVM unit tests for local game rules, multiplayer configuration and match snapshot serialization
@@ -41,11 +42,11 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 - [ ] Polish reconnect/resume UX, player rejoin policy and match persistence across room expiry
 - [ ] Stronger guest abuse controls (for example, edge-level rate limits / bot challenge) before public launch
 - [ ] LAN, Bluetooth and Wi-Fi Direct multiplayer
-- [ ] Implement remaining game engines (Checkers, Snakes & Ladders, Chess, Dominoes, Carrom)
+- [ ] Implement remaining game engines (Checkers, Chess, Dominoes, Carrom)
 - [ ] Full production board artwork, accessibility/device QA and additional mini-games
 - [ ] Release signing, privacy policy and store metadata
 
-The backend implementation is source code only. No Cloudflare account resources, production secrets or public multiplayer endpoint are committed or deployed. Do not advertise online multiplayer as available until deployment, Android UI integration and end-to-end tests are complete.
+Snakes & Ladders is an offline local game; it does not require the online backend. The backend implementation is source code only. No Cloudflare account resources, production secrets or public multiplayer endpoint are committed or deployed. Do not advertise online multiplayer as available until deployment, Android UI integration and end-to-end tests are complete.
 
 ## Build Android app on Windows 10
 
