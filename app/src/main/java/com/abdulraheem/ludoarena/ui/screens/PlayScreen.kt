@@ -1,45 +1,163 @@
 package com.abdulraheem.ludoarena.ui.screens
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.abdulraheem.ludoarena.engine.*
-@Composable fun PlayScreen() {
-    val engine= remember{LudoEngine()}
-    var state by remember{mutableStateOf(engine.newGame())}
-    Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Text("CLASSIC LUDO",style=MaterialTheme.typography.headlineSmall)
-        Text(state.winnerId?.let{ id->"${state.players.first{it.player.id==id}.player.name} wins!"}?: "${state.currentPlayer.player.name}'s turn",style=MaterialTheme.typography.titleLarge)
-        LudoBoard(state,Modifier.fillMaxWidth().weight(1f))
-        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(state.message)
-            if(state.winnerId==null&&state.diceValue==null)Button(onClick={state=engine.roll(state)}){Text("Roll dice 🎲")}
-            state.diceValue?.let{Text("Dice: $it",style=MaterialTheme.typography.headlineMedium)}
-            val legal=engine.legalTokenIds(state)
-            if(legal.isNotEmpty()){Text("Choose a token to move");Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){legal.forEach{id->Button(onClick={state=engine.move(state,id)}){Text("Token ${id.substringAfterLast('_').toInt()+1}")}}}}
-            if(state.winnerId!=null)Button(onClick={state=engine.newGame()}){Text("New game")}
-            Text("Turn ${state.turnNumber} · ${state.players.size} players",style=MaterialTheme.typography.labelSmall)
-        }}
+
+private val boardColors = listOf(Color(0xFFE85B65), Color(0xFF35B879), Color(0xFFF2C94C), Color(0xFF5687F5))
+private val trackCells = listOf(
+    6 to 1, 6 to 2, 6 to 3, 6 to 4, 6 to 5,
+    5 to 6, 4 to 6, 3 to 6, 2 to 6, 1 to 6, 0 to 6, 0 to 7, 0 to 8,
+    1 to 8, 2 to 8, 3 to 8, 4 to 8, 5 to 8, 6 to 9, 6 to 10, 6 to 11, 6 to 12, 6 to 13, 6 to 14,
+    7 to 14, 8 to 14, 8 to 13, 8 to 12, 8 to 11, 8 to 10, 8 to 9, 9 to 8, 10 to 8, 11 to 8, 12 to 8, 13 to 8, 14 to 8,
+    14 to 7, 14 to 6, 13 to 6, 12 to 6, 11 to 6, 10 to 6, 9 to 6, 8 to 5, 8 to 4, 8 to 3, 8 to 2, 8 to 1, 8 to 0,
+    7 to 0, 6 to 0
+)
+private val homeLanes = listOf(
+    (7 to 1)..(7 to 5), (1 to 7)..(5 to 7), (7 to 13)..(7 to 9), (13 to 7)..(9 to 7)
+)
+
+@Composable
+fun PlayScreen() {
+    val engine = remember { LudoEngine() }
+    var playerCount by remember { mutableIntStateOf(4) }
+    var names by remember { mutableStateOf(listOf("Player 1", "Player 2", "Player 3", "Player 4")) }
+    var state by remember { mutableStateOf<LudoState?>(null) }
+    val game = state
+
+    if (game == null) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Set up your game", style = MaterialTheme.typography.headlineMedium)
+            Text("Pass the device after each turn. No internet or account required.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Players", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (2..4).forEach { count ->
+                    FilterChip(selected = playerCount == count, onClick = { playerCount = count }, label = { Text("$count") })
+                }
+            }
+            repeat(playerCount) { index ->
+                OutlinedTextField(
+                    value = names[index],
+                    onValueChange = { value -> names = names.toMutableList().also { it[index] = value.take(20) } },
+                    label = { Text("Player ${index + 1}") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Button(onClick = { state = engine.newGame(names.take(playerCount)) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Start Pass & Play")
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("CLASSIC LUDO", style = MaterialTheme.typography.headlineSmall)
+            Text(game.winnerId?.let { id -> "${game.players.first { it.player.id == id }.player.name} wins!" } ?: "${game.currentPlayer.player.name}'s turn", style = MaterialTheme.typography.titleLarge)
+            TraditionalLudoBoard(game, Modifier.fillMaxWidth().weight(1f))
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(game.message)
+                    if (game.winnerId == null && game.diceValue == null) {
+                        Button(onClick = { state = engine.roll(game) }) { Text("Roll dice  🎲") }
+                    }
+                    game.diceValue?.let { Text("Dice: $it", style = MaterialTheme.typography.headlineMedium) }
+                    val legal = engine.legalTokenIds(game)
+                    if (legal.isNotEmpty()) {
+                        Text("Choose a token")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            legal.forEach { id ->
+                                OutlinedButton(onClick = { state = engine.move(game, id) }) {
+                                    Text("Token ${id.substringAfterLast('_').toInt() + 1}")
+                                }
+                            }
+                        }
+                    }
+                    if (game.winnerId != null) Button(onClick = { state = null }) { Text("New game") }
+                    Text("Turn ${game.turnNumber} · ${game.players.size} players", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
     }
 }
-@Composable private fun LudoBoard(state:LudoState,modifier:Modifier=Modifier) {
-    val colors=listOf(Color(0xFFE85B65),Color(0xFF35B879),Color(0xFFF2C94C),Color(0xFF5687F5))
+
+@Composable
+private fun TraditionalLudoBoard(state: LudoState, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val side=size.minDimension;val center=Offset(size.width/2,size.height/2);val radius=side*.39f
-        drawCircle(Color(0xFF77758A).copy(alpha=.12f),radius=radius*1.16f,center=center)
-        drawCircle(Color(0xFF77758A).copy(alpha=.12f),radius=radius*.78f,center=center)
-        for(i in 0 until 52){val a=Math.toRadians(i*360.0/52.0-90.0);val p=Offset(center.x+kotlin.math.cos(a).toFloat()*radius,center.y+kotlin.math.sin(a).toFloat()*radius);drawCircle(if(i%13==0)Color(0xFFB7A5FF) else Color(0xFF9A98A8).copy(alpha=.35f),side*.014f,p)}
-        state.players.forEachIndexed{pi,player->player.tokens.forEachIndexed{ti,token->
-            val point=if(token.isInYard){val a=Math.toRadians((pi*90+ti*18-45).toDouble());Offset(center.x+kotlin.math.cos(a).toFloat()*radius*1.48f,center.y+kotlin.math.sin(a).toFloat()*radius*1.48f)}
-            else if(token.progress>=52){val a=Math.toRadians((pi*90+(token.progress-52)*8-45).toDouble());Offset(center.x+kotlin.math.cos(a).toFloat()*radius*.35f,center.y+kotlin.math.sin(a).toFloat()*radius*.35f)}
-            else{val a=Math.toRadians(((player.player.color.startIndex+token.progress)*360.0/52.0)-90.0);Offset(center.x+kotlin.math.cos(a).toFloat()*radius,center.y+kotlin.math.sin(a).toFloat()*radius)}
-            drawCircle(Color.Black.copy(alpha=.2f),side*.027f,Offset(point.x,point.y+side*.006f));drawCircle(colors[pi],side*.024f,point);drawCircle(Color.White.copy(alpha=.8f),side*.008f,Offset(point.x-side*.008f,point.y-side*.008f))
-        }}
-        drawCircle(Color(0xFFB7A5FF),side*.045f,center)
+        val side = size.minDimension
+        val cell = side / 15f
+        val left = (size.width - side) / 2f
+        val top = (size.height - side) / 2f
+        fun center(row: Int, col: Int) = Offset(left + (col + .5f) * cell, top + (row + .5f) * cell)
+        fun rect(row: Int, col: Int) = Offset(left + col * cell, top + row * cell)
+
+        drawRect(Color(0xFFF6F3EC), Offset(left, top), Size(side, side))
+        val homes = listOf(Triple(0, 0, boardColors[0]), Triple(0, 9, boardColors[1]), Triple(9, 9, boardColors[2]), Triple(9, 0, boardColors[3]))
+        homes.forEach { (r, c, color) ->
+            drawRect(color.copy(alpha = .88f), rect(r, c), Size(cell * 6, cell * 6))
+            drawRect(Color.White.copy(alpha = .9f), rect(r + 1, c + 1), Size(cell * 4, cell * 4))
+            for (i in 0..1) for (j in 0..1) drawCircle(color, cell * .31f, center(r + 2 + i * 2, c + 2 + j * 2))
+        }
+        trackCells.forEachIndexed { index, (r, c) ->
+            val color = when (index) { 0 -> boardColors[0]; 13 -> boardColors[1]; 26 -> boardColors[2]; 39 -> boardColors[3]; else -> Color.White }
+            drawRect(color, rect(r, c), Size(cell, cell))
+            drawRect(Color(0xFFB7B2A8), rect(r, c), Size(cell, cell), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
+        }
+        // Coloured home lanes, leading into the central finish.
+        val lanes = listOf(
+            (7 to 1) to (7 to 5), (1 to 7) to (5 to 7),
+            (7 to 13) to (7 to 9), (13 to 7) to (9 to 7)
+        )
+        lanes.forEachIndexed { index, (start, end) ->
+            val (r1, c1) = start; val (r2, c2) = end
+            val dr = if (r2 == r1) 0 else if (r2 > r1) 1 else -1
+            val dc = if (c2 == c1) 0 else if (c2 > c1) 1 else -1
+            var r = r1; var c = c1
+            repeat(5) {
+                drawRect(boardColors[index], rect(r, c), Size(cell, cell))
+                drawRect(Color.White.copy(alpha = .6f), rect(r, c), Size(cell, cell), style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+                r += dr; c += dc
+            }
+        }
+        // Centre finish hub.
+        drawRect(Color(0xFF292638), rect(6, 6), Size(cell * 3, cell * 3))
+        drawCircle(Color.White, cell * .65f, center(7, 7))
+        // Tokens: yard tokens are placed in their coloured home quadrants.
+        state.players.forEachIndexed { playerIndex, player ->
+            player.tokens.forEachIndexed { tokenIndex, token ->
+                val point = when {
+                    token.isInYard -> {
+                        val base = listOf(Triple(2, 2, 0), Triple(2, 11, 0), Triple(11, 11, 0), Triple(11, 2, 0))[playerIndex]
+                        val rr = base.first + (tokenIndex / 2) * 2
+                        val cc = base.second + (tokenIndex % 2) * 2
+                        center(rr, cc)
+                    }
+                    token.progress >= 52 -> {
+                        val lane = listOf(
+                            (7 to 1), (1 to 7), (7 to 13), (13 to 7)
+                        )[playerIndex]
+                        val dr = if (playerIndex == 1) 1 else if (playerIndex == 3) -1 else 0
+                        val dc = if (playerIndex == 0) 1 else if (playerIndex == 2) -1 else 0
+                        center(lane.first + dr * (token.progress - 52), lane.second + dc * (token.progress - 52))
+                    }
+                    else -> {
+                        val trackIndex = (player.player.color.startIndex + token.progress) % 52
+                        center(trackCells[trackIndex].first, trackCells[trackIndex].second)
+                    }
+                }
+                drawCircle(Color.Black.copy(alpha = .25f), cell * .37f, Offset(point.x, point.y + cell * .08f))
+                drawCircle(boardColors[playerIndex], cell * .34f, point)
+                drawCircle(Color.White, cell * .13f, Offset(point.x - cell * .09f, point.y - cell * .09f))
+            }
+        }
     }
 }
