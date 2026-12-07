@@ -80,7 +80,7 @@ jobs:
           node-version: "22"
 
       - name: Install Worker dependencies
-        run: npm install --prefix multiplayer-worker --no-audit --no-fund
+        run: npm install --prefix multiplayer-worker --no-audit --no-fund --legacy-peer-deps
 
       - name: Type-check Worker
         run: npm --prefix multiplayer-worker run typecheck
