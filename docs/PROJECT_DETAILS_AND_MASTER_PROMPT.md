@@ -96,6 +96,7 @@ A feature is complete only when:
 - Online board renderer draws canonical server snapshots; CI and device visual QA are required for release confidence.
 - Playable offline Tic Tac Toe with pure Kotlin rules, Compose UI, navigation, row/column/diagonal win and draw detection, and JVM tests.
 - Playable offline Snakes & Ladders with 2–4 players, fixed snake/ladder map, exact-roll-to-100 rule, overshoot handling, scrollable board UI and JVM tests.
+- Transport-neutral multiplayer contract with protocol-versioned envelopes, message bounds, host/client roles, monotonic authoritative snapshot guard and unit tests.
 - CI workflow for Android JVM tests/debug APK and Worker checks.
 
 ### Not complete / must not be represented as complete
@@ -103,7 +104,7 @@ A feature is complete only when:
 - Worker deployment and production secret configuration.
 - End-to-end online play across multiple physical devices.
 - Reconnect/rejoin edge cases, duplicate session handling and durable online history beyond room expiry.
-- LAN host/join, Wi-Fi Direct, Bluetooth or Nearby Connections.
+- Concrete LAN host/join, Wi-Fi Direct, Bluetooth or Nearby Connections adapters (shared transport contract exists).
 - Additional game engines for Checkers, Chess, Dominoes and Carrom (Tic Tac Toe and Snakes & Ladders are playable).
 - AI/bot opponents.
 - Achievements and comprehensive player statistics.
@@ -134,7 +135,8 @@ Work in small vertical slices. Do not attempt to claim every roadmap item is com
 - Verify real multi-device gameplay before enabling public launch claims.
 
 ### P2 — Local networking
-- Define a shared `GameTransport` contract for host/client, messages, state snapshots, acknowledgements and reconnection.
+- Shared `GameTransport` contract, protocol-versioned envelopes, peer/status flows and host-authority snapshot guard are implemented.
+- Implement LAN host/join (discovery, pairing code, host authority, local-only networking) against this contract.
 - Implement LAN host/join first (discovery, pairing code, host authority, local-only networking).
 - Add Wi-Fi Direct/Bluetooth/Nearby adapters behind that interface, with capability checks and permission flows.
 - Do not duplicate game rules; host runs authoritative engine and clients render snapshots.
