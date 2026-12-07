@@ -26,6 +26,11 @@ class MatchRepository(private val dao: MatchDao) {
         return match.matchId to state
     }
 
+    suspend fun load(matchId: String): LudoState? {
+        val match = dao.getMatch(matchId) ?: return null
+        return runCatching { MatchSnapshotCodec.decode(match.snapshotJson) }.getOrNull()
+    }
+
     suspend fun startNewMatch(state: LudoState): String {
         val id = UUID.randomUUID().toString()
         save(id, state)
