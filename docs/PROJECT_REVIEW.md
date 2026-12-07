@@ -20,12 +20,12 @@ The online backend is source code, not a deployed service. The Compose online lo
 | Classic Ludo engine | 2–4 players, dice, six-to-enter, captures, safe squares, exact finish, bonus six and three-sixes penalty |
 | Local gameplay | Pass & Play on one device with automatic Room-backed save/restore |
 | Match history | Last 20 local matches, resume and delete actions |
-| Gameplay preferences | Sound and haptic preferences persisted and applied to dice/token actions |
+| Gameplay preferences | Sound and haptic preferences persisted and applied to dice/token actions; reduced-motion preference stored |
 | Snapshot safety | Versioned JSON codec with bounds validation and round-trip tests |
 | Board UI | Compose Canvas board and token display |
 | Android online API | Guest session and room creation REST client |
 | Android WebSocket | WSS-only URL, bearer token, join, start, actions, inbound events and bounded reconnect |
-| Online Compose UI | Guest session, room creation/join, player roster, host start and server-driven dice/token actions |
+| Multiplayer settings | Saved Worker URL, default display name and room capacity are editable in Settings and loaded by Online Multiplayer |\n| Online Compose UI | Guest session, room creation/join, player roster, host start, server-driven dice/token actions, canonical online board, manual reconnect and stale snapshot guard |
 | Cloudflare Worker | Health, guest session, room create and room snapshot routes |
 | Guest auth | Signed 24-hour HS256 token and per-IP Durable Object rate limit |
 | Room coordination | SQLite-backed Durable Object per room and hibernatable WebSockets |
@@ -47,7 +47,7 @@ The online backend is source code, not a deployed service. The Compose online lo
 
 6. Local Pass & Play history is implemented in Room (latest 20, resume/delete). Online room state persists in its Durable Object, but there is no player-facing online match history or durable recovery after the room's configured expiry.
 7. Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
-8. Sound and haptic preferences are connected to dice/token actions. Reduced-motion is stored but currently has no visible effect because gameplay has no animated interactions; verify feedback on real devices.
+8. Sound and haptic preferences are connected to dice/token actions. Multiplayer defaults (Worker URL, player name, room capacity) persist from Settings into the online lobby. Reduced-motion is stored but has no visible effect until gameplay animations exist; verify feedback on real devices.
 9. Other game library entries remain placeholders without rules engines.
 10. Board rendering needs visual QA for geometry, token stacking, safe-square markers, small-screen sizing, landscape layout, contrast and accessibility.
 11. No Compose instrumentation/device tests yet. Add navigation, rotation, TalkBack and lifecycle tests.
