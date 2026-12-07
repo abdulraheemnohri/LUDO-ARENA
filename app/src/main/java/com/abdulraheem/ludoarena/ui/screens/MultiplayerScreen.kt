@@ -1,5 +1,6 @@
-import android.content.Context
 package com.abdulraheem.ludoarena.ui.screens
+
+import android.content.Context
 
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
