@@ -95,6 +95,7 @@ A feature is complete only when:
 - Manual room reconnect action and monotonic snapshot version guard.
 - Online board renderer draws canonical server snapshots; CI and device visual QA are required for release confidence.
 - Playable offline Tic Tac Toe with pure Kotlin rules, Compose UI, navigation, row/column/diagonal win and draw detection, and JVM tests.
+- Playable offline Snakes & Ladders with 2–4 players, fixed snake/ladder map, exact-roll-to-100 rule, overshoot handling, scrollable board UI and JVM tests.
 - CI workflow for Android JVM tests/debug APK and Worker checks.
 
 ### Not complete / must not be represented as complete
@@ -103,7 +104,7 @@ A feature is complete only when:
 - End-to-end online play across multiple physical devices.
 - Reconnect/rejoin edge cases, duplicate session handling and durable online history beyond room expiry.
 - LAN host/join, Wi-Fi Direct, Bluetooth or Nearby Connections.
-- Additional game engines for Snakes & Ladders, Checkers, Chess, Dominoes and Carrom (Tic Tac Toe is playable).
+- Additional game engines for Checkers, Chess, Dominoes and Carrom (Tic Tac Toe and Snakes & Ladders are playable).
 - AI/bot opponents.
 - Achievements and comprehensive player statistics.
 - Polished 2D board artwork, final icon/splash and 3D rendering.
@@ -140,7 +141,7 @@ Work in small vertical slices. Do not attempt to claim every roadmap item is com
 - Add transport integration tests and permission-denied/offline fallback.
 
 ### P3 — Game library
-- Tic Tac Toe has been implemented as the first additional playable game.
+- Tic Tac Toe and Snakes & Ladders are implemented as playable offline games.
 - Select the next additional game one at a time.
 - Implement pure rules engine, state model, save codec, tests, UI and catalog availability together.
 - Keep unimplemented catalog cards clearly marked “Coming soon” or disabled.
