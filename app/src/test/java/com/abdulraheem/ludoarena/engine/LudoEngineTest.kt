@@ -42,4 +42,39 @@ class LudoEngineTest {
         assertEquals(1, after.currentPlayerIndex)
         assertNull(after.diceValue)
     }
+
+    @Test fun supportsTwoPlayerMatches() {
+        val state = engine.newGame(listOf("A", "B"))
+        assertEquals(2, state.players.size)
+        assertEquals("A", state.currentPlayer.player.name)
+    }
+
+    @Test fun capturesOpponentOnNonSafeSquare() {
+        var state = engine.newGame()
+        state = state.copy(players = state.players.mapIndexed { index, player ->
+            when (index) {
+                0 -> player.copy(tokens = player.tokens.map { if (it.id == "p0_t0") it.copy(progress = 13) else it })
+                1 -> player.copy(tokens = player.tokens.map { if (it.id == "p1_t0") it.copy(progress = 1) else it })
+                else -> player
+            }
+        })
+        state = engine.roll(state, 1)
+        state = engine.move(state, "p0_t0")
+        assertEquals(-1, state.players[1].tokens.first { it.id == "p1_t0" }.progress)
+        assertEquals(0, state.currentPlayerIndex)
+    }
+
+    @Test fun safeSquarePreventsCapture() {
+        var state = engine.newGame()
+        state = state.copy(players = state.players.mapIndexed { index, player ->
+            when (index) {
+                0 -> player.copy(tokens = player.tokens.map { if (it.id == "p0_t0") it.copy(progress = 12) else it })
+                1 -> player.copy(tokens = player.tokens.map { if (it.id == "p1_t0") it.copy(progress = 0) else it })
+                else -> player
+            }
+        })
+        state = engine.roll(state, 1)
+        state = engine.move(state, "p0_t0")
+        assertEquals(0, state.players[1].tokens.first { it.id == "p1_t0" }.progress)
+    }
 }
