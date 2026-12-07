@@ -1,6 +1,6 @@
 # LUDO ARENA — Android Offline Board Games
 
-LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The repository now also contains an initial Cloudflare multiplayer backend and authenticated Android transport components; online play is not publicly deployed or fully connected to the game UI yet.
+LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The app includes local Classic Ludo and a playable offline Tic Tac Toe, plus an initial Cloudflare multiplayer backend and online Classic Ludo lobby/board source. The Worker is not deployed and online play still needs multi-device validation.
 
 ## Project master brief
 
@@ -17,6 +17,8 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 - [x] Local match history (latest 20), resume and delete controls
 - [x] Versioned match snapshot codec with validation and round-trip tests
 - [x] Sound and haptic feedback for dice rolls and token moves
+- [x] Persisted multiplayer defaults: Worker URL, player name and room capacity
+- [x] Playable offline Tic Tac Toe with pure Kotlin rules, win/draw detection and unit tests
 - [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play with local match persistence
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
 - [x] JVM unit tests for local game rules, multiplayer configuration and match snapshot serialization
@@ -33,11 +35,13 @@ See [Project Details & Master Implementation Prompt](docs/PROJECT_DETAILS_AND_MA
 ## Not complete / next work
 
 - [ ] Deploy Worker and configure a production signing secret and WSS endpoint
-- [ ] Add a visual online Ludo board synchronized with server snapshots
+- [x] Source-level online Ludo board renderer synchronized from canonical server snapshots
+- [ ] Visual QA of online board across devices and player/color permutations
 - [ ] End-to-end multi-device WebSocket tests against a deployed preview
 - [ ] Polish reconnect/resume UX, player rejoin policy and match persistence across room expiry
 - [ ] Stronger guest abuse controls (for example, edge-level rate limits / bot challenge) before public launch
 - [ ] LAN, Bluetooth and Wi-Fi Direct multiplayer
+- [ ] Implement remaining game engines (Checkers, Snakes & Ladders, Chess, Dominoes, Carrom)
 - [ ] Full production board artwork, accessibility/device QA and additional mini-games
 - [ ] Release signing, privacy policy and store metadata
 
