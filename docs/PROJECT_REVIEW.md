@@ -36,7 +36,7 @@ It is **not yet a complete multiplayer game platform**. There is no deployed mul
 
 ### Medium priority
 
-5. **Settings are session-only.** Sound, haptics and reduced-motion switches use Compose state and reset when the process restarts. Reduced-motion is not yet connected to animations.
+5. **Settings are locally persisted but not fully integrated.** Sound, haptics and reduced-motion preferences are saved on-device. Gameplay sound/haptic feedback and reduced-motion animation behavior are not yet wired to these values.
 6. **Game library is a catalogue, not a suite.** Snakes & Ladders, Tic Tac Toe, Chess, Checkers, Dominoes and Carrom are labelled Coming Soon and have no game engines.
 7. **Board rendering needs visual QA.** It is a functional early Canvas board, not final production artwork. Validate cell geometry, token stacking, safe-square markers, small-screen sizing, landscape layout and color contrast on real devices.
 8. **Profile is minimal.** It saves a local display name, but avatar selection, statistics updates, achievements and match history are not implemented.
