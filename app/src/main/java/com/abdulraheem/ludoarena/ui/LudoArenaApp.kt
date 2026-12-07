@@ -64,11 +64,15 @@ fun LudoArenaApp(repository: PlayerRepository, matchRepository: MatchRepository)
             composable("games") {
                 GamesScreen(
                     onPlayLudo = { nav.navigate("play") },
-                    onOnlineMultiplayer = { nav.navigate("multiplayer") }
+                    onOnlineMultiplayer = { nav.navigate("multiplayer") },
+                    onPlayTicTacToe = { nav.navigate("tic-tac-toe") }
                 )
             }
             composable("play") { PlayScreen(matchRepository) }
             composable("multiplayer") { MultiplayerScreen() }
+            composable("tic-tac-toe") {
+                TicTacToeScreen(onBack = { nav.popBackStack() })
+            }
             composable("profile") { ProfileScreen(repository) }
             composable("settings") { SettingsScreen() }
         }
