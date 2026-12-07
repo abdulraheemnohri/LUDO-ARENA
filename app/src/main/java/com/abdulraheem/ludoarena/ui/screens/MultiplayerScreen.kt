@@ -136,9 +136,14 @@ fun MultiplayerScreen() {
                         statusMessage = "A player disconnected."
                     }
                     "game.state" -> {
-                        gameState = payload.optJSONObject("state")
-                        gameVersion = payload.optInt("version", gameVersion)
-                        statusMessage = gameState?.optString("message", "Game updated") ?: "Game updated"
+                        val incomingVersion = payload.optInt("version", gameVersion)
+                        if (incomingVersion >= gameVersion) {
+                            gameState = payload.optJSONObject("state")
+                            gameVersion = incomingVersion
+                            statusMessage = gameState?.optString("message", "Game updated") ?: "Game updated"
+                        } else {
+                            statusMessage = "Ignored an outdated game snapshot."
+                        }
                     }
                     "game.rejected", "server.error" -> {
                         statusMessage = payload.optString("message", "The server rejected that action.")
@@ -313,6 +318,17 @@ fun MultiplayerScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Connection: " + connectionLabel, style = MaterialTheme.typography.titleMedium)
                 Text(statusMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (
+                    roomCode.isNotBlank() &&
+                    activeClient != null &&
+                    session != null &&
+                    (connectionLabel == "Disconnected" || connectionLabel.startsWith("Failed:"))
+                ) {
+                    OutlinedButton(
+                        onClick = { connectToRoom(roomCode, session!!) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Reconnect to room") }
+                }
                 if (roomCode.isNotBlank() && activeClient != null) {
                     Text("Room code: " + roomCode, style = MaterialTheme.typography.headlineSmall)
                     Text("Share this code with the other players.")
