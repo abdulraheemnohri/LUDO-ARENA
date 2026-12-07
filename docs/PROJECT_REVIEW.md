@@ -2,75 +2,78 @@
 
 Review date: 2026-12-07  
 Target: Android-first, offline-first board-game application  
-Current release line: 0.1.x
+Release line: 0.1.x
 
 ## Executive summary
 
-The repository is a valid early-stage Android application foundation with one playable game mode: Classic Ludo Pass & Play. It has a Kotlin rules engine, a Compose UI, a Room-backed local player profile, a WebSocket transport client foundation, and unit tests.
+The repository contains a playable Classic Ludo Pass & Play MVP, a Kotlin/Compose Android app, a Room-backed local profile/preferences foundation, an authenticated Android networking layer, and an initial Cloudflare multiplayer backend implementation.
 
-It is **not yet a complete multiplayer game platform**. There is no deployed multiplayer server, no Bluetooth/Wi-Fi Direct/LAN peer transport, no persistent match save/resume, no completed mini-games, no 3D renderer, and no release signing pipeline. These are roadmap items, not completed features.
+The online backend is source code, not a deployed service. The Compose online lobby/live-game experience and end-to-end multi-device validation remain pending. Bluetooth, Wi-Fi Direct, LAN, additional mini-games, final board artwork and release signing also remain roadmap work.
 
-## Implemented and present in source
+## Implemented in source
 
 | Area | Current state |
 |---|---|
 | Android app shell | Kotlin, Jetpack Compose, Material 3 |
-| Navigation | Home, Games, Play, Profile, Settings bottom navigation |
-| Theme | System dark/light theme |
-| Local profile | Room database and editable display name |
-| Classic Ludo engine | 2–4 players, four tokens each, dice, six-to-enter, captures, safe squares, exact finish, extra six, three-sixes penalty |
+| Navigation | Home, Games, Play, Profile, Settings |
+| Local profile/preferences | Room-backed local data |
+| Classic Ludo engine | 2–4 players, dice, six-to-enter, captures, safe squares, exact finish, bonus six and three-sixes penalty |
 | Local gameplay | Pass & Play on one device |
-| Board UI | Compose Canvas 15×15-style board and token display |
-| WebSocket client | WSS-only configuration, OkHttp transport, connection StateFlow, incoming event SharedFlow, reconnect policy |
-| Tests | JVM unit tests for core Ludo rules and WebSocket config |
-| CI | GitHub Actions unit-test and debug-APK workflow |
+| Board UI | Compose Canvas board and token display |
+| Android online API | Guest session and room creation REST client |
+| Android WebSocket | WSS-only URL, bearer token, join, start, actions, inbound events and bounded reconnect |
+| Cloudflare Worker | Health, guest session, room create and room snapshot routes |
+| Guest auth | Signed 24-hour HS256 token and per-IP Durable Object rate limit |
+| Room coordination | SQLite-backed Durable Object per room and hibernatable WebSockets |
+| Server rules | Secure dice, server-side turn/move validation, captures, state versioning and duplicate action IDs |
+| Tests | Android JVM tests and Worker Vitest tests added |
+| CI | Android tests/debug APK and Worker type-check/test jobs configured |
 
-## Review findings
+## Remaining findings
 
 ### High priority
 
-1. **Online transport is not connected to the app flow.** The WebSocket client exists as a reusable foundation, but no screen creates/owns it, no server endpoint is configured, and no server implementation exists. Do not advertise online matchmaking as available.
-2. **No peer-to-peer offline multiplayer yet.** Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
-3. **Match state is not persisted.** The app stores a player profile only. Closing the app loses the current match.
-4. **Build verification must remain green.** The CI setup was failing before compilation because the SDK setup attempted to install the retired `tools` package. The workflow now explicitly installs `platform-tools` and Android 35 packages; the new run must confirm compilation and tests.
+1. Online UI is not integrated. There is no Compose lobby, room-code join form, live online board binding or user-facing error/reconnect flow.
+2. Backend is not deployed. A production Worker hostname and SESSION_SIGNING_SECRET must be configured by the account owner.
+3. End-to-end validation remains pending. Run two or more Android clients against a deployed preview and verify join, host start, dice, moves, disconnect and resume.
+4. Rejoin snapshot reconciliation is not wired into UI. The transport re-sends room.join after reconnect, and the server sends a room snapshot, but UI must apply that snapshot.
+5. Public guest access needs stronger anti-abuse controls before launch, including edge-level rate limiting/bot challenge and a token revocation policy.
 
 ### Medium priority
 
-5. **Settings are locally persisted but not fully integrated.** Sound, haptics and reduced-motion preferences are saved on-device. Gameplay sound/haptic feedback and reduced-motion animation behavior are not yet wired to these values.
-6. **Game library is a catalogue, not a suite.** Snakes & Ladders, Tic Tac Toe, Chess, Checkers, Dominoes and Carrom are labelled Coming Soon and have no game engines.
-7. **Board rendering needs visual QA.** It is a functional early Canvas board, not final production artwork. Validate cell geometry, token stacking, safe-square markers, small-screen sizing, landscape layout and color contrast on real devices.
-8. **Profile is minimal.** It saves a local display name, but avatar selection, statistics updates, achievements and match history are not implemented.
-9. **No automated UI/device tests.** Current coverage is JVM unit tests. Compose navigation, rotation, accessibility, TalkBack and Android lifecycle behavior need instrumentation tests.
+6. Match state is persisted inside the room Durable Object but there is no player-facing match history or durable recovery after the 24-hour room expiry.
+7. Bluetooth, Wi-Fi Direct, Nearby Connections and LAN host/join are not implemented. Pass & Play is the only verified offline multiplayer mode.
+8. Settings for sound, haptics and reduced motion need gameplay integration and device QA.
+9. Other game library entries remain placeholders without rules engines.
+10. Board rendering needs visual QA for geometry, token stacking, safe-square markers, small-screen sizing, landscape layout, contrast and accessibility.
+11. No Compose instrumentation/device tests yet. Add navigation, rotation, TalkBack and lifecycle tests.
 
 ### Later release work
 
-10. Production multiplayer backend, room lifecycle, authoritative server rules, authentication, rate limiting and abuse protection.
-11. Bluetooth, Wi-Fi Direct and LAN adapters with discovery, pairing, reconnect and host migration.
-12. Match save/resume, history, statistics, achievements and optional bot opponents.
-13. Additional mini-games and optional 3D presentation.
-14. Localization, accessibility pass, app icon/splash assets, privacy policy and store metadata.
-15. Release build signing, versioning, crash diagnostics (opt-in), and a reproducible release workflow.
-16. Donation support can be added without ads or subscriptions; payment integrations should be optional and never block offline play.
+12. LAN/Bluetooth/Wi-Fi Direct adapters behind a shared transport interface.
+13. Match history, achievements, player stats and optional bot opponents.
+14. Additional mini-games, one rules engine and test suite at a time.
+15. Final board artwork, app icon/splash assets, localization, privacy policy and store metadata.
+16. Release signing, reproducible release workflow and opt-in crash diagnostics.
+17. Optional donation support that does not block offline play.
 
 ## Architecture guardrails
 
-- Keep the rules engine pure Kotlin and independent of Android APIs.
-- Treat any future online server as authoritative: clients submit actions, never trusted dice outcomes or canonical state.
+- Keep the local rules engine pure Kotlin and independent of Android APIs.
+- Keep the server authoritative for all online game outcomes.
 - Keep offline play fully functional without accounts, API keys or network access.
-- Use WSS for internet multiplayer. Never embed privileged server secrets in the APK.
-- Use Android runtime permissions only for the local connectivity feature that needs them; explain why they are requested.
+- Use HTTPS/WSS in production and keep signing secrets in Worker secrets.
+- Do not embed privileged server credentials or permanent TURN credentials in the APK.
 - Persist schema changes with Room migrations and add migration tests.
-- Add tests for every new rules change before UI integration.
+- Add automated tests for every rules change before UI integration.
+- Mark a feature complete only after implementation and relevant automated/manual validation.
 
 ## Recommended next milestones
 
-1. **Stabilize build:** CI must complete JVM tests and assemble a debug APK.
-2. **Finish local gameplay UX:** board geometry and token selection polish, match reset/quit confirmation, accessibility and device-size QA.
-3. **Persist matches and settings:** Room match snapshots plus durable preferences.
-4. **Offline device multiplayer:** implement LAN host/join first, then Bluetooth and Wi-Fi Direct adapters behind a shared transport interface.
-5. **Online backend:** deploy an authoritative room service only after protocol tests and abuse controls are ready.
-6. **Mini-games and 3D:** add one game at a time with separate rules engines and tests.
-
-## Verification policy
-
-A feature is marked complete only when its implementation exists in the repository and the relevant automated or manual test has been run. A queued or running GitHub Actions job is not a passing build. A transport interface is not a working network connection, and a client library is not a deployed backend.
+1. Finish Worker CI and Android CI; resolve any compile/test failures.
+2. Build Compose multiplayer lobby: guest session, create room, enter room code, show players and host start.
+3. Connect live game screen to game.state snapshots and submit only server-approved game actions.
+4. Add UI state reconciliation and reconnect/resume error handling.
+5. Deploy a preview Worker under the account owner's Cloudflare account and run multi-device integration tests.
+6. Complete local match persistence, settings integration, accessibility and board visual QA.
+7. Add LAN/Bluetooth/Wi-Fi Direct and the remaining mini-games in separate tested milestones.

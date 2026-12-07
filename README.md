@@ -1,98 +1,108 @@
 # LUDO ARENA — Android Offline Board Games
 
-LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. The current MVP focuses on traditional Classic Ludo with local Pass & Play. An optional WebSocket transport foundation is present for a future online mode.
+LUDO ARENA is an Android-first board-game app built with Kotlin and Jetpack Compose. Classic Ludo Pass & Play remains available offline. The repository now also contains an initial Cloudflare multiplayer backend and authenticated Android transport components; online play is not publicly deployed or fully connected to the game UI yet.
 
-## Project status
+## Implemented
 
-### Implemented
 - [x] Android Gradle project using Kotlin 2.1.20, AGP 8.9.2 and Jetpack Compose
 - [x] Android 8.0+ baseline (minSdk 26)
 - [x] Material 3 dark/light theme following the system setting
 - [x] Home, Games, Play, Profile and Settings navigation
-- [x] Room-backed local player profile
-- [x] Pure Kotlin Classic Ludo rules engine
-- [x] Four-player Pass & Play MVP; engine supports 2–4 players
+- [x] Room-backed local player profile and persisted local preferences
+- [x] Pure Kotlin Classic Ludo rules engine and 2–4 player Pass & Play
 - [x] Dice, six-to-enter, safe squares, captures, exact finish, bonus six and three-sixes penalty
-- [x] Engine unit tests for turn flow, captures, safe squares and finish conditions
-- [x] WebSocket-first Android transport foundation with connection state, message stream and bounded reconnect
+- [x] JVM unit tests for local game rules and multiplayer configuration
+- [x] Authenticated Android REST client for guest sessions and room creation
+- [x] WSS client with bearer authentication, room join, host start, action submission and bounded reconnect
+- [x] Cloudflare Worker API source for guest sessions, room creation and room snapshots
+- [x] SQLite-backed Durable Objects for per-room coordination and hibernatable WebSockets
+- [x] Server-authoritative Classic Ludo rules, secure server dice, state versions and duplicate action handling
+- [x] Worker tests for game rules, session tokens and API contracts
+- [x] GitHub Actions workflows for Android and Worker validation
 
-### Not implemented yet
-- [ ] Cloudflare Worker and Durable Object room backend
-- [ ] Online room creation, room codes and matchmaking
-- [ ] Authentication and short-lived online session tokens
-- [ ] Server-authoritative dice, turn, movement, capture and win validation
-- [ ] Online game UI integration and reconnect/resume of an active room
-- [ ] Deployed production WSS endpoint and backend integration tests
-- [ ] Bluetooth / Wi-Fi Direct / LAN
-- [ ] Full traditional board artwork, 3D renderer and additional mini-games
+## Not complete / next work
 
-The transport foundation is not a complete online multiplayer service. Offline Pass & Play remains independent and does not require an account, API key or backend.
+- [ ] Deploy Worker and configure a production signing secret and WSS endpoint
+- [ ] Connect online lobby and live match UI to the Android REST/WebSocket clients
+- [ ] End-to-end multi-device WebSocket tests against a deployed preview
+- [ ] Reconnect/resume UX, player rejoin policy and match persistence across room expiry
+- [ ] Stronger guest abuse controls (for example, edge-level rate limits / bot challenge) before public launch
+- [ ] LAN, Bluetooth and Wi-Fi Direct multiplayer
+- [ ] Full production board artwork, accessibility/device QA and additional mini-games
+- [ ] Release signing, privacy policy and store metadata
 
-## Build on Windows 10
+The backend implementation is source code only. No Cloudflare account resources, production secrets or public multiplayer endpoint are committed or deployed. Do not advertise online multiplayer as available until deployment, Android UI integration and end-to-end tests are complete.
+
+## Build Android app on Windows 10
 
 1. Install Android Studio.
 2. Install JDK 17 and Android SDK Platform 35 (including Build Tools 35.0.0).
-3. Open this repository in Android Studio and allow Gradle sync to finish.
-4. Run the `app` configuration on an Android 8.0+ device or emulator.
+3. Open the repository in Android Studio and allow Gradle sync to finish.
+4. Run the app configuration on an Android 8.0+ device or emulator.
 
 For command-line builds, generate the Gradle wrapper once if it is not already present:
 
-```bat
+~~~bat
 gradle wrapper --gradle-version 8.11.1
-```
+~~~
 
 Then run from the repository root:
 
-```bat
+~~~bat
 gradlew.bat testDebugUnitTest
 gradlew.bat assembleDebug
-```
+~~~
 
-The debug APK is normally written to:
-
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
+The debug APK is normally written to app/build/outputs/apk/debug/app-debug.apk.
 
 Initial setup requires internet access to download Gradle and Maven dependencies. Once dependencies are cached, Gradle can use offline mode where possible.
 
-## Classic Ludo MVP rules
+## Run the multiplayer Worker locally
+
+Requirements: Node.js 22 LTS and npm.
+
+~~~powershell
+cd multiplayer-worker
+npm install
+Copy-Item .dev.vars.example .dev.vars
+# Set a strong SESSION_SIGNING_SECRET in .dev.vars
+npm test
+npm run typecheck
+npm run dev
+~~~
+
+See [Multiplayer Worker setup](multiplayer-worker/README.md) and [Online Multiplayer architecture](docs/ONLINE_MULTIPLAYER.md).
+
+## Classic Ludo rules
 
 - 2–4 players, four tokens per player.
 - A six is required to move a token out of the yard.
-- Shared 52-square track plus a six-square home lane.
-- An exact roll is required to finish; overshooting is not allowed.
-- Captures on non-safe squares send the captured token back to its yard.
+- Shared 52-square track plus six-square home lane.
+- Exact roll required to finish; overshooting is illegal.
+- Captures on non-safe squares send opposing tokens to their yard.
 - Start squares and four star squares are safe.
-- Rolling a six grants another roll; three consecutive sixes forfeit the turn.
-- The first player to finish all four tokens wins.
-
-The rules above describe the current engine scope. Confirm any future rule variation in the engine and its tests before documenting it as supported.
+- Six grants another roll; three consecutive sixes forfeit the turn.
+- First player to finish all four tokens wins.
 
 ## Architecture
 
-- `engine/`: Android-independent rules and immutable game state.
-- `data/`: Room database and local player repository.
-- `network/`: WebSocket transport foundation; see [Online Multiplayer](docs/ONLINE_MULTIPLAYER.md).
-- `ui/`: Compose screens, navigation and theme.
-- `MainActivity.kt`: application entry point.
+- app/engine: Android-independent local game rules.
+- app/data: Room database and local profile/preferences.
+- app/network: REST API and authenticated WebSocket transport.
+- app/ui: Compose screens, navigation and theme.
+- multiplayer-worker/src: Cloudflare Worker API, authentication, guest limiter and room Durable Objects.
+- multiplayer-worker/test: Worker-runtime and pure game-rule tests.
 
 ## CI
 
-GitHub Actions workflow: [Android CI](.github/workflows/android-ci.yml).
-
-The workflow runs unit tests and builds a debug APK. A workflow run must complete successfully before treating the tested commit as build-verified. A failed source-download/checkout step means Gradle tests and APK compilation were not reached.
-
-## Project documentation
-
-- [Online Multiplayer](docs/ONLINE_MULTIPLAYER.md) — transport usage, event contract, backend responsibilities and security.
-- [Phase 1](docs/PHASE_1.md) — original MVP scope and rule-model notes.
+GitHub Actions runs Android unit tests/debug APK builds and Worker type-check/tests. A queued or running job is not a passing build. See [Android CI](.github/workflows/android-ci.yml).
 
 ## Project principles
 
 - Offline gameplay remains usable without online services.
-- The server—not the Android client—must be authoritative for online game outcomes.
-- Use WSS for production transport.
-- Never ship privileged API keys, permanent credentials or TURN secrets inside the APK.
-- Keep Classic Ludo rooms at 2–4 players. A broader NEXORA multiplayer capacity target is separate and requires independent load testing.
+- The server is authoritative for online dice, turns, movement, captures and win outcomes.
+- Use HTTPS/WSS for production transport.
+- Never ship privileged API keys, signing secrets or permanent TURN credentials in the APK.
+- Classic Ludo rooms are limited to 2–4 players. A wider multiplayer platform capacity target is separate and requires load testing.
+- A Cloudflare free plan is not an unlimited capacity guarantee; monitor actual usage and current plan limits.
 - Preserve the repository's existing LICENSE terms.

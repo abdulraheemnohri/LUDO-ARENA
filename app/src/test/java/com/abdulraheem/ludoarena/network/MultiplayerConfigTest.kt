@@ -7,34 +7,42 @@ import org.junit.Test
 class MultiplayerConfigTest {
     @Test
     fun acceptsSecureWebSocketEndpoint() {
-        val config = MultiplayerConfig("wss://multiplayer.example.com/ws")
-        assertEquals("wss://multiplayer.example.com/ws", config.webSocketUrl)
+        val config = MultiplayerConfig("wss://example.com/socket")
+        assertEquals("wss://example.com/socket", config.webSocketUrl)
     }
 
     @Test
     fun rejectsInsecureWebSocketEndpoint() {
         assertThrows(IllegalArgumentException::class.java) {
-            MultiplayerConfig("ws://multiplayer.example.com/ws")
+            MultiplayerConfig("ws://example.com/socket")
         }
     }
 
     @Test
     fun rejectsInvalidReconnectWindow() {
         assertThrows(IllegalArgumentException::class.java) {
-            MultiplayerConfig(
-                webSocketUrl = "wss://multiplayer.example.com/ws",
-                reconnectBaseDelayMs = 5_000,
-                reconnectMaxDelayMs = 1_000
-            )
+            MultiplayerConfig("wss://example.com", reconnectBaseDelayMs = 5_000, reconnectMaxDelayMs = 1_000)
         }
     }
 
     @Test
-    fun allowsDisablingAutomaticReconnect() {
-        val config = MultiplayerConfig(
-            webSocketUrl = "wss://multiplayer.example.com/ws",
-            maxReconnectAttempts = 0
-        )
-        assertEquals(0, config.maxReconnectAttempts)
+    fun rejectsNegativeReconnectAttempts() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MultiplayerConfig("wss://example.com", maxReconnectAttempts = -1)
+        }
+    }
+
+    @Test
+    fun requiresRoomCodePlaceholderWhenRoomIsConfigured() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MultiplayerConfig("wss://example.com/v1/ws", roomCode = "ABC234")
+        }
+    }
+
+    @Test
+    fun validatesRoomCode() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MultiplayerConfig("wss://example.com/v1/rooms/{roomCode}/ws", roomCode = "BAD!")
+        }
     }
 }
