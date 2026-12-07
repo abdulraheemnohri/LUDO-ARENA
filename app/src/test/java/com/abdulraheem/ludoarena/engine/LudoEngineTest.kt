@@ -77,4 +77,60 @@ class LudoEngineTest {
         state = engine.move(state, "p0_t0")
         assertEquals(0, state.players[1].tokens.first { it.id == "p1_t0" }.progress)
     }
+
+    @Test fun captureGrantsAnotherRoll() {
+        var state = engine.newGame()
+        state = state.copy(players = state.players.mapIndexed { index, player ->
+            when (index) {
+                0 -> player.copy(tokens = player.tokens.map { if (it.id == "p0_t0") it.copy(progress = 13) else it })
+                1 -> player.copy(tokens = player.tokens.map { if (it.id == "p1_t0") it.copy(progress = 1) else it })
+                else -> player
+            }
+        })
+        state = engine.roll(state, 1)
+        state = engine.move(state, "p0_t0")
+        assertEquals(0, state.currentPlayerIndex)
+        assertNull(state.diceValue)
+        assertTrue(state.message.contains("captured"))
+    }
+
+    @Test fun exactFinalStepDeclaresWinner() {
+        var state = engine.newGame()
+        state = state.copy(players = state.players.mapIndexed { index, player ->
+            if (index == 0) player.copy(tokens = player.tokens.mapIndexed { tokenIndex, token ->
+                token.copy(progress = if (tokenIndex == 0) 56 else 57)
+            }) else player
+        })
+        state = engine.roll(state, 1)
+        state = engine.move(state, "p0_t0")
+        assertEquals("p0", state.winnerId)
+        assertTrue(state.players[0].tokens.all(LudoToken::isFinished))
+    }
+
+    @Test fun noLegalMoveAutomaticallyPassesTurn() {
+        var state = engine.newGame()
+        state = state.copy(players = state.players.mapIndexed { index, player ->
+            if (index == 0) player.copy(tokens = player.tokens.map { it.copy(progress = 56) }) else player
+        })
+        state = engine.roll(state, 2)
+        assertEquals(1, state.currentPlayerIndex)
+        assertNull(state.diceValue)
+        assertTrue(state.message.contains("No legal move"))
+    }
+
+    @Test fun rejectsRollingBeforePendingTokenIsMoved() {
+        val rolled = engine.roll(engine.newGame(), 6)
+        try {
+            engine.roll(rolled, 2)
+            fail("expected exception")
+        } catch (_: IllegalArgumentException) { }
+    }
+
+    @Test fun rejectsInvalidDiceValue() {
+        try {
+            engine.roll(engine.newGame(), 7)
+            fail("expected exception")
+        } catch (_: IllegalArgumentException) { }
+    }
+
 }
